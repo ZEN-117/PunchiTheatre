@@ -213,7 +213,7 @@ export class Venue {
     this.composer.addPass(new OutputPass());
     this.applyQuality();
 
-    this.setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+    this.setTheme('dark');
     this.setLayout(layout);
     this.bindPointer();
     this.resize();

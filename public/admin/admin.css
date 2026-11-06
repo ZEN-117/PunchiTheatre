@@ -1,6 +1,5 @@
 /* Box office for the Namel Malini Punchi Theatre: the site's "Clay & Limelight" palette (cave-dark, ochre clay,
-   velvet crimson, stained-glass accents) and type (Fraunces + Bricolage Grotesque). Light theme = house lights up;
-   the setting is shared with the public site (localStorage "pt.theme"). */
+   velvet crimson, stained-glass accents) and type (Fraunces + Bricolage Grotesque). Dark only. */
 :root {
   --bg: #140f0b;
   --bg-2: #100b08;
@@ -27,25 +26,6 @@
   --mono: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
-}
-[data-theme='light'] {
-  --bg: #efe3cc;
-  --bg-2: #e7d9bf;
-  --card: rgba(255, 250, 240, 0.75);
-  --card-solid: #fbf4e6;
-  --glass: linear-gradient(160deg, rgba(255, 250, 240, 0.92) 0%, rgba(255, 250, 240, 0.68) 100%);
-  --line: rgba(34, 23, 15, 0.1);
-  --line-2: rgba(34, 23, 15, 0.2);
-  --text: #22170f;
-  --muted: #6c5741;
-  --dim: #8b775f;
-  --accent-ink: #9b2a18;
-  --ok: #1f7a3d;
-  --amber: #9a5a00;
-  --violet: #5a49d6;
-  --danger: #b3261e;
-  --input-bg: rgba(255, 250, 240, 0.85);
-  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -78,7 +58,6 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .btn.ghost { border-color: var(--line-2); background: var(--card); color: var(--text); }
 .btn.ghost:hover { border-color: rgba(127, 127, 127, 0.4); background: rgba(127, 127, 127, 0.1); }
 .btn.ok { background: var(--ok); color: #04271a; }
-[data-theme='light'] .btn.ok { color: #fff; }
 .btn.danger { background: rgba(255, 102, 128, 0.12); color: var(--danger); border-color: rgba(255, 102, 128, 0.35); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2); background: var(--card); }
@@ -98,16 +77,8 @@ input:focus, select:focus, textarea:focus { border-color: rgba(233, 182, 90, 0.7
   border: 1px solid var(--line);
   box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
-[data-theme='light'] .glass, [data-theme='light'] .card, [data-theme='light'] .kpi, [data-theme='light'] .seg,
-[data-theme='light'] .drawer, [data-theme='light'] .toast, [data-theme='light'] .login-card {
-  box-shadow: 0 20px 50px -26px rgba(20, 20, 30, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
 
 /* ---------- theme toggle + password ---------- */
-.theme-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--card); color: var(--text); }
-.theme-btn.corner { position: fixed; top: 18px; right: 18px; }
-.i-moon, [data-theme='light'] .i-sun { display: none; }
-[data-theme='light'] .i-moon { display: block; }
 .pw { position: relative; width: 100%; }
 .pw input { width: 100%; padding-right: 46px; }
 .pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--dim); }
@@ -236,7 +207,6 @@ a.kpi:hover { border-color: var(--line-2); transform: translateY(-2px); }
 
 /* ---------- booking drawer ---------- */
 .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(3px); }
-[data-theme='light'] .scrim { background: rgba(244, 240, 232, 0.6); }
 .drawer { position: fixed; top: 10px; right: 10px; bottom: 10px; width: min(560px, calc(100% - 20px)); z-index: 31; border-radius: 26px; display: flex; flex-direction: column; overflow: hidden; background: var(--glass), var(--card-solid); transform: translateX(110%); transition: transform 0.4s var(--ease); }
 .drawer.open { transform: none; }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--line); }
@@ -385,11 +355,7 @@ label.check small, .danger-row small { display: block; margin-top: 2px; font: 40
   .tab-head h1 { font-size: 38px; }
   .drawer { top: 0; right: 0; bottom: 0; width: 100%; border-radius: 0; }
 }
-/* light mode: the active nav item is a solid lime block (lime text on bone is unreadable) */
-[data-theme='light'] .side nav a.on { background: var(--accent); color: #141a00; box-shadow: none; }
-
-
-/* colour balance: lime = actions, lilac = structure */
+/* colour balance: clay accents for labels and structure */
 .h2 { color: var(--accent); }
 .h2::after { background: linear-gradient(90deg, var(--accent), transparent); opacity: 0.5; }
 .kpi span { color: var(--accent); }

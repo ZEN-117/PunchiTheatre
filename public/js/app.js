@@ -200,7 +200,7 @@ async function route() {
     reveal(active);
     requestAnimationFrame(() => active.classList.add('in'));
     watchHero(view);
-    document.body.classList.toggle('spot-on', !FLOW.has(view) && document.documentElement.dataset.theme !== 'light');
+    document.body.classList.toggle('spot-on', !FLOW.has(view));
   };
   // a velvet sweep between pages; none inside the ticket flow (the camera move is the transition there)
   if (prev && prev !== view && !(FLOW.has(view) && FLOW.has(prev)) && !(view === 'event' && prev === 'events')) wipe(swap);
@@ -1191,19 +1191,6 @@ prog.addEventListener('pointerover', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  $('#themeBtn').setAttribute('aria-label', theme === 'light' ? 'House lights are up. Dim them' : 'House lights are down. Raise them');
-  $('meta[name="theme-color"]').content = theme === 'light' ? '#efe3cc' : '#120d0a';
-  venue?.setTheme(theme);
-  document.body.classList.toggle('spot-on', theme !== 'light' && !FLOW.has(state.view));
-}
-$('#themeBtn').addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  try { localStorage.setItem('pt.theme', next); } catch {}
-  applyTheme(next);
-});
-
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-scroll-to]');
   if (!b) return;
@@ -1268,7 +1255,6 @@ async function boot() {
     state.altCount = flow.altCount || 0;
   }
   state.booking = flow.booking || null;
-  applyTheme(document.documentElement.dataset.theme || 'dark');
 
   const loadMeP = loadMe();
   // the 3D hall loads in the background while the loader is up

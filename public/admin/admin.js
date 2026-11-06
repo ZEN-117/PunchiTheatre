@@ -833,17 +833,7 @@ setInterval(() => {
   if (tab === 'overview' || tab === 'bookings' || tab === 'seatmap' || tab === 'hires') refresh();
 }, 15000);
 
-// ---------------------------------------------------------------- theme + password visibility
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  $$('.theme-label').forEach((el) => (el.textContent = theme === 'light' ? 'House lights down' : 'House lights up'));
-}
-$$('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  try { localStorage.setItem('pt.theme', next); } catch {}
-  applyTheme(next);
-}));
-applyTheme(document.documentElement.dataset.theme || 'dark');
+// ---------------------------------------------------------------- password visibility
 
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-toggle-pw]');
