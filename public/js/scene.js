@@ -460,7 +460,7 @@ export class Venue {
     const cage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: '#222', wireframe: true }));
     cage.position.y = 1.58;
     const glare = new THREE.Sprite(this.mat.glare);
-    glare.scale.setScalar(1.6);
+    glare.scale.setScalar(0.9);
     glare.position.y = 1.58;
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.tex.pool, color: '#ffcf8a', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
     pool.position.y = 0.01;
@@ -994,8 +994,11 @@ export class Venue {
     this.curtain.to = open ? 1 : 0;
   }
 
+  // the haze beams and the ghost light: hidden when the camera stands on the stage (the bulb would be right
+  // beside the lens and flood the view with glare)
   setHaze(on) {
     for (const b of this.beams) b.visible = on;
+    if (this.ghost) this.ghost.visible = on;
     this.dirty = true;
   }
 
