@@ -1,0 +1,9 @@
+node_modules/
+data/
+data-preview/
+.env
+.env.preview
+punchiassets/
+dist/
+.netlify/
+.claude/

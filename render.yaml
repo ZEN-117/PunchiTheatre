@@ -1,0 +1,28 @@
+# Render Blueprint: one Node web service with a persistent disk for data/ (bookings, accounts, receipts).
+# Render dashboard → New → Blueprint → pick this repo. You will be asked for ADMIN_USERNAME and ADMIN_PASSWORD.
+services:
+  - type: web
+    name: punchi-theatre
+    runtime: node
+    plan: starter # a disk needs a paid instance; on "free" remove the disk block and data resets on every restart
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1

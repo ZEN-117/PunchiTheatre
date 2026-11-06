@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Box Office · Punchi Theatre</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+  <!-- theme before first paint (same setting as the booking site; allowed by CSP hash) -->
+  <script>try{var t=localStorage.getItem('pt.theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+</head>
+<body>
+  <!-- login -->
+  <section class="login" id="login">
+    <button class="theme-btn corner" type="button" data-theme-toggle aria-label="Switch light / dark">
+      <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+      <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+    </button>
+    <div class="login-card glass">
+      <span class="logo" aria-label="Punchi Theatre"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.4" /><path d="M24 3v42M3 24h42" stroke="currentColor" stroke-width="2" /><path d="M24 24 L9.2 9.2 A21 21 0 0 1 24 3 Z" fill="#3d5bd8" /><path d="M24 24 L24 3 A21 21 0 0 1 38.8 9.2 Z" fill="#2bb3a3" /><path d="M24 24 L38.8 9.2 A21 21 0 0 1 45 24 Z" fill="#f0c14b" /><path d="M24 24 L45 24 A21 21 0 0 1 38.8 38.8 Z" fill="#8c0f2c" /><circle cx="24" cy="24" r="5" fill="currentColor" /></svg><b>Punchi<em>Theatre</em></b></span>
+      <ol class="passes" aria-label="Sign-in steps">
+        <li data-pass="1"><span>1</span>Site access</li>
+        <li data-pass="2"><span>2</span>Your account</li>
+      </ol>
+      <h1 id="loginTitle">Box office</h1>
+      <p id="loginSub">Step 1 of 2: enter the box office username and password.</p>
+
+      <!-- pass 1: shared site access -->
+      <form class="auth" id="gateForm" novalidate>
+        <input name="username" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="Username" required />
+        <div class="pw">
+          <input type="password" name="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required />
+          <button type="button" class="pw-toggle" data-toggle-pw aria-label="Show password" aria-pressed="false">
+            <svg class="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            <svg class="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+          </button>
+        </div>
+        <p class="err"></p>
+        <button class="btn primary block" type="submit">Continue<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+      </form>
+
+      <!-- pass 2: personal admin account -->
+      <form class="auth" id="staffForm" novalidate hidden>
+        <input name="email" type="email" placeholder="Your email" autocomplete="email" aria-label="Email" required />
+        <div class="pw">
+          <input type="password" name="password" placeholder="Your password" autocomplete="current-password" aria-label="Password" required />
+          <button type="button" class="pw-toggle" data-toggle-pw aria-label="Show password" aria-pressed="false">
+            <svg class="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            <svg class="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+          </button>
+        </div>
+        <p class="err"></p>
+        <button class="btn primary block" type="submit">Sign in<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+        <button class="linkish" type="button" data-restart>Start again</button>
+      </form>
+
+      <!-- first run: create the first admin account -->
+      <form class="auth" id="setupForm" novalidate hidden>
+        <input name="email" type="email" placeholder="Your email" autocomplete="email" aria-label="Email" required />
+        <div class="pw">
+          <input type="password" name="password" placeholder="Choose a password (8+, letters and a number)" autocomplete="new-password" aria-label="New password" required />
+          <button type="button" class="pw-toggle" data-toggle-pw aria-label="Show password" aria-pressed="false">
+            <svg class="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            <svg class="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+          </button>
+        </div>
+        <input type="password" name="confirm" placeholder="Repeat the password" autocomplete="new-password" aria-label="Repeat password" required />
+        <p class="err"></p>
+        <button class="btn primary block" type="submit">Create admin account<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+      </form>
+    </div>
+  </section>
+
+  <div class="app" id="app" hidden>
+    <aside class="side">
+      <div class="side-brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.4" /><path d="M24 3v42M3 24h42" stroke="currentColor" stroke-width="2" /><path d="M24 24 L9.2 9.2 A21 21 0 0 1 24 3 Z" fill="#3d5bd8" /><path d="M24 24 L24 3 A21 21 0 0 1 38.8 9.2 Z" fill="#2bb3a3" /><path d="M24 24 L38.8 9.2 A21 21 0 0 1 45 24 Z" fill="#f0c14b" /><path d="M24 24 L45 24 A21 21 0 0 1 38.8 38.8 Z" fill="#8c0f2c" /><circle cx="24" cy="24" r="5" fill="currentColor" /></svg></span><div><b id="brandName">Box office</b><span id="whoami">Admin</span></div></div>
+      <nav>
+        <a href="#overview" data-tab="overview" title="Overview"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z" /></svg><span class="nav-label">Overview</span></a>
+        <a href="#bookings" data-tab="bookings" title="Bookings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" /></svg><span class="nav-label">Bookings</span><i class="nav-badge" id="navBadge" hidden>0</i></a>
+        <a href="#hires" data-tab="hires" title="Venue hire"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6" /></svg><span class="nav-label">Venue hire</span><i class="nav-badge" id="hireBadge" hidden>0</i></a>
+        <a href="#calendar" data-tab="calendar" title="Calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M7 14h3M14 14h3M7 17h3" /></svg><span class="nav-label">Calendar</span></a>
+        <a href="#seatmap" data-tab="seatmap" title="Seat map"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg><span class="nav-label">Seat map</span></a>
+        <a href="#shows" data-tab="shows" title="Events"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M9 9v11" /></svg><span class="nav-label">Events</span></a>
+        <a href="#payments" data-tab="payments" title="Payments"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M2.5 10h19M6 15h4" /></svg><span class="nav-label">Payments</span></a>
+        <a href="#customers" data-tab="customers" title="Customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6" /></svg><span class="nav-label">Customers</span></a>
+        <a href="#settings" data-tab="settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg><span class="nav-label">Settings</span></a>
+      </nav>
+      <div class="side-foot">
+        <button class="btn ghost sm" type="button" data-theme-toggle aria-label="Switch light / dark">
+          <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+          <span class="theme-label foot-label">Light mode</span>
+        </button>
+        <a href="/" target="_blank" class="btn ghost sm" title="Open booking site" aria-label="Open booking site">
+          <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg><span class="foot-label">Open the website</span>
+        </a>
+        <button class="btn ghost sm" id="logout" title="Sign out" aria-label="Sign out">
+          <svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4" /></svg><span class="foot-label">Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- overview -->
+      <section class="tab" data-tab="overview">
+        <header class="tab-head"><div><h1>Overview</h1><p>Live numbers across every show.</p></div><span class="live"><i></i>Live</span></header>
+        <div class="kpis" id="kpis"></div>
+        <div class="kpis kpis-hire" id="hireKpis"></div>
+        <h2 class="h2">Next 14 days</h2>
+        <div class="card agenda" id="agenda"></div>
+        <h2 class="h2">Performances</h2>
+        <div class="card"><table class="tbl" id="showStats"></table></div>
+      </section>
+
+      <!-- bookings -->
+      <section class="tab" data-tab="bookings">
+        <header class="tab-head">
+          <div><h1>Bookings</h1><p>Check each receipt against your bank statement, then confirm or reject.</p></div>
+          <div class="head-actions">
+            <button type="button" class="btn ghost sm refresh" id="refreshBookings" title="Load the latest bookings"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>Refresh</button>
+            <a class="btn ghost sm" id="exportCsv" href="#">Export CSV</a>
+          </div>
+        </header>
+        <div class="filters">
+          <div class="seg" id="statusTabs"></div>
+          <div class="filters-right">
+            <select id="showFilter"><option value="">All shows</option></select>
+            <input type="search" id="search" placeholder="Search ref, name, phone, seat…" />
+          </div>
+        </div>
+        <div class="card"><table class="tbl clickable" id="bookingTable"></table><p class="empty" id="bookingEmpty" hidden>Nothing here.</p></div>
+      </section>
+
+      <!-- venue hire -->
+      <section class="tab" data-tab="hires">
+        <header class="tab-head">
+          <div><h1>Venue hire</h1><p>Requests pencil their dates automatically. Send a quote, take the deposit, then the balance.</p></div>
+          <div class="head-actions">
+            <button type="button" class="btn primary sm" id="newHire">New booking</button>
+            <a class="btn ghost sm" id="exportHires" href="#">Export CSV</a>
+          </div>
+        </header>
+        <div class="filters">
+          <div class="seg" id="hireTabs"></div>
+          <div class="filters-right"><input type="search" id="hireSearch" placeholder="Search ref, name, company, title…" /></div>
+        </div>
+        <div class="card"><table class="tbl clickable" id="hireTable"></table><p class="empty" id="hireEmpty" hidden>Nothing here.</p></div>
+      </section>
+
+      <!-- calendar -->
+      <section class="tab" data-tab="calendar">
+        <header class="tab-head">
+          <div><h1>Calendar</h1><p>Every performance, hire and closure. Click a day to block it for maintenance or your own productions.</p></div>
+          <div class="cal-nav"><button class="btn ghost sm" type="button" data-acal="-1" aria-label="Previous month">‹</button><b id="calTitle"></b><button class="btn ghost sm" type="button" data-acal="1" aria-label="Next month">›</button></div>
+        </header>
+        <div class="map-legend cal-legend"><span><i class="lg-show"></i>Performance</span><span><i class="lg-booked"></i>Hire confirmed</span><span><i class="lg-pencil"></i>Hire on hold</span><span><i class="lg-closed"></i>Closed</span></div>
+        <div class="card acal" id="adminCal"></div>
+      </section>
+
+      <!-- payments -->
+      <section class="tab" data-tab="payments">
+        <header class="tab-head">
+          <div><h1>Payments</h1><p>Every ticket and hire payment in one ledger: bank transfers, card payments and money taken at the counter.</p></div>
+          <div class="head-actions"><span class="pill" id="payhereMode"></span><a class="btn ghost sm" id="exportPayments" href="#">Export CSV</a></div>
+        </header>
+        <div class="kpis" id="payKpis"></div>
+        <div class="filters"><div class="seg" id="payTabs"></div></div>
+        <div class="card"><table class="tbl clickable" id="payTable"></table><p class="empty" id="payEmpty" hidden>No payments yet.</p></div>
+      </section>
+
+      <!-- seat map -->
+      <section class="tab" data-tab="seatmap">
+        <header class="tab-head">
+          <div><h1>Seat map</h1><p>Click a booked seat to open its booking. Select free seats to block them (VIP, crew, broken seats).</p></div>
+          <select id="mapShow"></select>
+        </header>
+        <div class="card map-card">
+          <div class="map-legend">
+            <span><i class="s-free"></i>Free</span><span><i class="s-awaiting_payment"></i>Awaiting payment</span><span><i class="s-pending_review"></i>Needs review</span>
+            <span><i class="s-confirmed"></i>Confirmed</span><span><i class="s-blocked"></i>Blocked</span>
+          </div>
+          <div class="seatmap-wrap"><div class="seatmap" id="seatmap"></div></div>
+          <div class="map-actions" id="mapActions">
+            <span id="mapSelCount">0 selected</span>
+            <button class="btn ghost sm" id="mapClear">Clear</button>
+            <button class="btn ghost sm" id="mapUnblock">Unblock</button>
+            <button class="btn primary sm" id="mapBlock">Block seats</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- shows -->
+      <section class="tab" data-tab="shows">
+        <header class="tab-head"><div><h1>Events</h1><p>Each event (a production) has its own page, poster and performances. Times are Sri Lanka time. Changes save as you edit.</p></div><button class="btn primary sm" type="button" id="addEventBtn">New event</button></header>
+        <form class="card add-show add-event" id="addEvent" hidden>
+          <h3>New event</h3>
+          <label>Title<input name="title" maxlength="80" required placeholder="e.g. Kuveni" /></label>
+          <label>Company<input name="company" maxlength="80" placeholder="Who presents it" /></label>
+          <label>Kind<select name="category"></select></label>
+          <button class="btn primary" type="submit">Create</button>
+        </form>
+        <div class="event-list" id="eventList"></div>
+        <h2 class="h2">All performances</h2>
+        <div class="show-list" id="showTable"></div>
+        <form class="card add-show" id="addShow">
+          <h3>Add a performance</h3>
+          <label>Event<select name="eventId" id="addShowEvent" required></select></label>
+          <label>Name <small>(optional, e.g. Matinee)</small><input name="label" placeholder="e.g. Matinee" maxlength="60" /></label>
+          <label>Venue<select name="venueId" id="addVenue"></select></label>
+          <label>Starts<input name="startsAt" type="datetime-local" required /></label>
+          <label>Ends <small>(multi-day only)</small><input name="endsAt" type="datetime-local" /></label>
+          <label>Places <small>(unseated venues only)</small><input name="capacity" type="number" min="1" max="5000" placeholder="e.g. 12" /></label>
+          <button class="btn primary" type="submit">Add performance</button>
+        </form>
+
+        <h2 class="h2">Venues</h2>
+        <div class="card scroll-x"><table class="tbl" id="venueTable"></table></div>
+      </section>
+
+      <!-- settings -->
+      <section class="tab" data-tab="customers">
+        <header class="tab-head">
+          <div><h1>Customers</h1><p>Everyone who has created an account. Passwords are stored as one-way hashes and are never shown.</p></div>
+          <input type="search" id="customerSearch" placeholder="Search name, email, phone…" />
+        </header>
+        <div class="card"><table class="tbl" id="customerTable"></table><p class="empty" id="customerEmpty" hidden>No customer accounts yet.</p></div>
+      </section>
+
+      <section class="tab" data-tab="settings">
+        <header class="tab-head"><div><h1>Settings</h1><p>What customers see on the booking site and the payment page.</p></div></header>
+        <form id="settingsForm" class="settings">
+          <div class="card">
+            <h3>The theatre</h3>
+            <div class="grid3">
+              <label>Full name<input name="brand" /></label>
+              <label>Short name<input name="shortName" /></label>
+              <label>Sinhala name<input name="localName" /></label>
+            </div>
+            <label>Tagline<input name="tagline" /></label>
+            <label>Description <small>(home page and search engines)</small><textarea name="description" rows="3"></textarea></label>
+            <label>360° tour address <small>(https://… or /tour/…; shown on The theatre page once set)</small><input name="tour360" placeholder="https://" /></label>
+          </div>
+          <div class="card">
+            <h3>Tickets</h3>
+            <div class="grid3">
+              <label>Currency<input name="currency" /></label>
+              <label>Default price <small>(reference only)</small><input name="defaultPrice" type="number" min="0" step="50" /></label>
+              <label>Hold time (minutes)<input name="holdMinutes" type="number" min="5" max="1440" /></label>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Customer accounts</h3>
+            <label class="check"><input type="checkbox" name="requireLogin" /> <span><b>Require sign-in to reserve</b><small>Customers create an account (or use Google) before seats are held. Their bookings then appear under “My bookings”.</small></span></label>
+            <div class="danger-row">
+              <span><b>Admin sessions</b><small>Signed-in admin browsers stay signed in for 12 hours.</small></span>
+              <button type="button" class="btn ghost sm" id="logoutAll">Sign out all admin browsers</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Bank transfer details</h3>
+            <div class="grid2">
+              <label>Bank<input name="bank.bankName" /></label>
+              <label>Account name<input name="bank.accountName" /></label>
+              <label>Account number<input name="bank.accountNumber" /></label>
+              <label>Branch<input name="bank.branch" /></label>
+            </div>
+            <label>Note to customers<input name="bank.note" /></label>
+          </div>
+          <div class="card">
+            <h3>Contact</h3>
+            <div class="grid3">
+              <label>Phone<input name="contact.phone" /></label>
+              <label>WhatsApp<input name="contact.whatsapp" /></label>
+              <label>Email<input name="contact.email" /></label>
+              <label>Instagram <small>(username)</small><input name="contact.instagram" /></label>
+              <label>Facebook <small>(page address)</small><input name="contact.facebook" /></label>
+              <label>Box office hours<input name="contact.boxOfficeHours" /></label>
+            </div>
+            <label>Address<input name="contact.address" /></label>
+            <label>Map link<input name="contact.mapUrl" /></label>
+          </div>
+          <div class="save-bar"><button class="btn primary" type="submit">Save settings</button></div>
+        </form>
+
+        <form class="settings" id="hireRates">
+          <div class="card">
+            <h3>Venue hire rates</h3>
+            <p class="hint-text">These drive the live estimate on the hire page. Quotes can still be adjusted per booking.</p>
+            <div class="grid3">
+              <label>Deposit (%)<input name="depositPct" type="number" min="0" max="100" /></label>
+              <label>Hold dates for (days)<input name="pencilDays" type="number" min="1" max="60" /></label>
+              <label>Balance due (days before)<input name="balanceDaysBefore" type="number" min="0" max="90" /></label>
+              <label>Run discount from (dates)<input name="multiDayFrom" type="number" min="2" max="30" /></label>
+              <label>Run discount (%)<input name="multiDayDiscountPct" type="number" min="0" max="90" /></label>
+            </div>
+            <p class="se-sub">Packages</p>
+            <div id="pkgRows" class="rate-rows"></div>
+            <button type="button" class="btn ghost sm" id="addPkg">Add package</button>
+            <p class="se-sub">Extras</p>
+            <div id="addonRows" class="rate-rows"></div>
+            <button type="button" class="btn ghost sm" id="addAddon">Add extra</button>
+            <label>Hire terms<textarea name="terms" rows="4"></textarea></label>
+          </div>
+          <div class="save-bar"><button class="btn primary" type="submit">Save hire rates</button></div>
+        </form>
+
+        <!-- step-2 admin accounts (outside the settings form: these save on their own) -->
+        <div class="settings staff-sec">
+          <div class="card">
+            <h3>Admin accounts</h3>
+            <p class="hint-text">Everyone who can open the box office. Signing in takes two steps: the shared site-access username and password (set in <code>.env</code>), then their own email and password below.</p>
+            <div class="scroll-x"><table class="tbl" id="staffTable"></table></div>
+            <form class="inline-form" id="addStaffForm" novalidate>
+              <label>Email<input name="email" type="email" placeholder="colleague@example.com" required /></label>
+              <label>Temporary password<input name="password" type="text" autocomplete="off" placeholder="8+, letters and a number" required /></label>
+              <button class="btn primary sm" type="submit">Add admin</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Door scanner staff</h3>
+            <p class="hint-text">People at the door who scan tickets. They sign in on the scanner page with a username and password from here, and can only check tickets in: they can't open the box office.</p>
+            <div class="scan-link">
+              <code id="scanLink"></code>
+              <button type="button" class="btn ghost sm" id="copyScanLink">Copy link</button>
+            </div>
+            <div class="scroll-x"><table class="tbl" id="scannerTable"></table></div>
+            <form class="inline-form" id="addScannerForm" novalidate>
+              <label>Username<input name="username" autocomplete="off" autocapitalize="none" placeholder="e.g. door1" required /></label>
+              <label>Password<input name="password" type="text" autocomplete="off" placeholder="8+, letters and a number" required /></label>
+              <button class="btn primary sm" type="submit">Add door staff</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Change my password</h3>
+            <form class="inline-form" id="myPasswordForm" novalidate>
+              <label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+              <label>New password<input name="newPassword" type="password" autocomplete="new-password" required /></label>
+              <button class="btn ghost sm" type="submit">Update password</button>
+            </form>
+            <p class="hint-text">Changing it signs your account out on every other device.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- booking drawer -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div><b id="dRef">PT-XXXX</b><span id="dStatus" class="pill"></span></div>
+      <button class="icon" id="dClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    </div>
+    <div class="drawer-body" id="dBody"></div>
+    <div class="drawer-actions" id="dActions"></div>
+  </aside>
+
+  <div class="toasts" id="toasts"></div>
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

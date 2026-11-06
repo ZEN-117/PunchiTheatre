@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Door scanner · Punchi Theatre</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Door scanner for Punchi Theatre staff: check tickets in at the venue." />
+  <meta name="theme-color" content="#191919" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <link rel="stylesheet" href="/css/scan.css" />
+</head>
+<body class="scan-page">
+  <header class="sc-top">
+    <span class="logo" aria-hidden="true"><b class="logo-a">PUNCHI</b><b class="logo-d">THEATRE</b><i>DOOR SCANNER</i></span>
+    <div class="sc-who" id="who" hidden>
+      <span id="whoName"></span>
+      <button type="button" class="btn-ghost sm" id="signOut">Sign out</button>
+    </div>
+  </header>
+
+  <!-- sign in (door staff accounts are made in Admin → Settings) -->
+  <main class="sc-wrap" id="loginView" hidden>
+    <form class="glass sc-card" id="loginForm" novalidate>
+      <p class="mini-label">Door scanner</p>
+      <h1 class="sc-title">Sign in</h1>
+      <p class="sc-muted">Use the username and password the box office gave you.</p>
+      <label class="field"><span>Username</span><input name="username" autocomplete="username" autocapitalize="none" required /></label>
+      <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required /></label>
+      <p class="form-error" id="loginError" role="alert"></p>
+      <button class="btn-primary block" type="submit">Sign in</button>
+    </form>
+  </main>
+
+  <!-- scanner -->
+  <main class="sc-wrap" id="scanView" hidden>
+    <label class="sc-show">
+      <span class="mini-label">Checking in for</span>
+      <select id="showPick"></select>
+    </label>
+
+    <div class="sc-camera" id="camera">
+      <video id="video" playsinline muted></video>
+      <div class="sc-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <button type="button" class="btn-primary sc-start" id="startCam">
+        Start scanning
+        <svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10" /></svg>
+      </button>
+      <p class="sc-cam-msg" id="camMsg" hidden></p>
+    </div>
+
+    <form class="sc-manual" id="manualForm" novalidate>
+      <input name="code" placeholder="Or type a reference: AD-XXXXXX" autocapitalize="characters" autocomplete="off" aria-label="Booking reference" />
+      <button class="btn-ghost sm" type="submit">Find</button>
+    </form>
+  </main>
+
+  <!-- result of a scan -->
+  <div class="sc-sheet" id="sheet" hidden>
+    <div class="sc-result glass" id="result" role="status" aria-live="assertive"></div>
+  </div>
+
+  <script type="module" src="/js/scan.js"></script>
+</body>
+</html>

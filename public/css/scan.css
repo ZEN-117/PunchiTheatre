@@ -1,0 +1,75 @@
+/* Door scanner page (/scan): phone first. Reuses the site's colours, buttons and seat plan from app.css. */
+body.scan-page { overflow: auto; min-height: 100%; background: radial-gradient(90% 60% at 50% 0%, rgba(169, 155, 255, 0.12), transparent 70%), var(--bg); }
+
+.sc-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: rgba(25, 25, 25, 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--hair); }
+.sc-top .logo { position: static; transform: none; }
+.sc-who { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+/* app.css pins <main> over the 3D view on the booking site; here it's an ordinary page */
+.scan-page main { position: static; inset: auto; pointer-events: auto; z-index: auto; }
+.sc-wrap { width: min(520px, 100%); margin: 0 auto; padding: 18px 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; box-sizing: border-box; }
+.sc-card { padding: 24px 20px; border-radius: 22px; }
+.sc-title { margin: 6px 0 4px; font: 400 34px/1.1 var(--serif); }
+.sc-muted { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+.sc-show { display: grid; gap: 6px; }
+.sc-show select { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--text); font: 600 15px var(--sans); }
+.sc-show option { background: #222; }
+
+.sc-camera { position: relative; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #0c0c0d; border: 1px solid var(--line); display: grid; place-items: center; }
+.sc-camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.3s; }
+.sc-camera.live video { opacity: 1; }
+.sc-camera.live .sc-start { display: none; }
+.sc-frame { position: absolute; inset: 18%; pointer-events: none; }
+.sc-frame i { position: absolute; width: 34px; height: 34px; border: 3px solid var(--accent-text, #d8ff3e); }
+.sc-frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+.sc-frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+.sc-frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
+.sc-frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+.sc-camera.live .sc-frame { animation: sc-pulse 1.8s ease-in-out infinite; }
+@keyframes sc-pulse { 50% { inset: 20%; } }
+.sc-start { position: relative; z-index: 1; }
+
+.sc-cam-msg { position: absolute; bottom: 14px; left: 14px; right: 14px; margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.7); font-size: 13px; text-align: center; }
+
+.sc-manual { display: flex; gap: 8px; }
+.sc-manual input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--text); font: 600 15px var(--sans); text-transform: uppercase; }
+.sc-manual input::placeholder { text-transform: none; font-weight: 400; color: #6a6a70; }
+.sc-manual .btn-ghost { height: 44px; }
+
+/* result sheet */
+.sc-sheet { position: fixed; inset: 0; z-index: 20; display: grid; align-items: end; justify-items: center; background: rgba(0, 0, 0, 0.55); animation: sc-fade 0.2s ease both; }
+.sc-sheet[hidden] { display: none; }
+@keyframes sc-fade { from { opacity: 0; } }
+.sc-result { width: min(520px, 100%); max-height: 92vh; overflow-y: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; display: grid; gap: 14px; background: #1f1f20; animation: sc-up 0.3s cubic-bezier(0.2, 0.9, 0.25, 1.1) both; }
+@keyframes sc-up { from { transform: translateY(40px); opacity: 0.5; } }
+.sc-verdict { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; }
+.sc-verdict b { display: block; font-size: 22px; line-height: 1.15; }
+.sc-verdict span { font-size: 14px; }
+.sc-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-size: 24px; font-weight: 800; }
+.sc-verdict.ok { background: rgba(46, 204, 113, 0.16); color: #b5f5cf; }
+.sc-verdict.ok .sc-icon { background: #2ecc71; color: #0b2a17; }
+.sc-verdict.warn { background: rgba(255, 181, 71, 0.16); color: #ffe0b0; }
+.sc-verdict.warn .sc-icon { background: #ffb547; color: #3a2400; }
+.sc-verdict.bad { background: rgba(255, 92, 92, 0.16); color: #ffc9c9; }
+.sc-verdict.bad .sc-icon { background: #ff5c5c; color: #3a0000; }
+.sc-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(169, 155, 255, 0.14); color: #d9d2ff; font-size: 13.5px; font-weight: 600; }
+.sc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
+.sc-facts .wide { grid-column: 1 / -1; }
+.sc-facts dt { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.sc-facts dd { margin: 2px 0 0; font-weight: 700; font-size: 15px; }
+.sc-plan { width: 100%; margin: 0; max-height: 240px; }
+.sc-sub { margin-top: 2px; }
+.sc-seats { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-seat { display: grid; gap: 1px; min-width: 70px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); text-align: left; }
+.sc-seat b { font-size: 16px; }
+.sc-seat span { font-size: 11px; color: var(--dim); }
+.sc-seat.on { border-color: var(--accent-text, #d8ff3e); background: rgba(216, 255, 62, 0.12); }
+.sc-seat.scanned { box-shadow: 0 0 0 2px rgba(216, 255, 62, 0.35); }
+.sc-seat.in { opacity: 0.6; }
+.sc-seat.in span { color: #6fe3a5; }
+.sc-seat:disabled { cursor: default; }
+.sc-actions { display: grid; gap: 8px; }
+.sc-actions .btn-ghost.block { width: 100%; height: 48px; justify-content: center; }
+
+.sc-flash { position: fixed; left: 50%; top: 76px; z-index: 30; translate: -50% 0; padding: 12px 18px; border-radius: 14px; background: #2ecc71; color: #0b2a17; font-weight: 800; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6); animation: sc-up 0.25s ease both; }
+.sc-flash.bad { background: #ff5c5c; color: #3a0000; }

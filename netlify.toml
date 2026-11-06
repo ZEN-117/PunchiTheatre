@@ -1,0 +1,15 @@
+# Netlify: a static site (dist/, built by scripts/build-netlify.js) plus one function for the box office API.
+# Data and uploads are kept in Netlify Blobs (see netlify/functions/api.mjs).
+[build]
+  command = "npm run build:netlify"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # the API reads the page templates (for its security headers and SEO) and the shared seat plans
+  included_files = ["public/index.html", "public/admin/index.html", "public/terms.html", "public/privacy.html", "public/cookies.html"]
+  external_node_modules = ["express", "multer", "qrcode", "google-auth-library"]

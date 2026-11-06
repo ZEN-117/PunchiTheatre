@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Namel Malini Punchi Theatre · Colombo</title>
+  <meta name="description" content="Tickets, the season and venue hire at the Namel Malini Punchi Theatre in Borella, Colombo: a 202-seat playhouse with hand-sculpted clay walls, a curving wooden stage and a balcony close enough to touch the action." />
+  <meta name="theme-color" content="#120d0a" />
+  <meta name="keywords" content="Punchi Theatre, Namel Malini Punchi Theatre, පුංචි රඟහල, theatre in Colombo, Borella theatre, plays in Colombo, drama tickets Sri Lanka, venue hire Colombo, small theatre hire Sri Lanka, rehearsal space Colombo, Namel Weeramuni, Malini Weeramuni" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="%SITE_URL%/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Namel Malini Punchi Theatre" />
+  <meta property="og:title" content="Namel Malini Punchi Theatre · Colombo" />
+  <meta property="og:description" content="The little theatre with the clay walls. What's on, tickets and venue hire." />
+  <meta property="og:url" content="%SITE_URL%/" />
+  <meta property="og:image" content="%SITE_URL%/img/punchi/hall-from-stage.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="%SITE_URL%/img/punchi/hall-from-stage.jpg" />
+  <!-- SEO:JSONLD -->
+  <!-- house lights before first paint (allowed by CSP hash) -->
+  <script>try{var t=localStorage.getItem('pt.theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Noto+Serif+Sinhala:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/img/punchi/tex/clay.webp" />
+  <link rel="stylesheet" href="/css/site.css" />
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/build/three.module.min.js", "three/addons/": "/vendor/three/examples/jsm/", "lenis": "/vendor/lenis/lenis.mjs" } }
+  </script>
+</head>
+<body data-view="home">
+  <canvas id="stage3d" aria-hidden="true"></canvas>
+  <div class="veil-3d" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="spotlight" id="spotlight" aria-hidden="true"></div>
+
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6zM14 5v14" /></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></symbol>
+    <symbol id="i-language" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M11 5c-1 4-3.5 7-7 9M6.5 9c1 2 3 3.6 5 4.5M13 21l4-9 4 9M14.4 18h5.2" /></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6" /></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M14.6 9.4A2.6 2.1 0 0 0 12 8c-1.5 0-2.6.8-2.6 2 0 2.7 5.2 1.4 5.2 4 0 1.2-1.1 2-2.6 2a2.6 2.1 0 0 1-2.6-1.4M12 6.5V8M12 16v1.5" /></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.2-3.8A8 8 0 1 1 8 19z" /><path d="M9.2 8.6c-.2 2.9 3.2 6.4 6.2 6.2l.9-1.4-1.9-1-1 .9a4.5 4.5 0 0 1-2.1-2.1l.9-1-1-1.9z" /></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 7l8.5 6 8.5-6" /></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="0.6" /></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+    <symbol id="i-seat" viewBox="0 0 24 24"><path d="M6 11V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M4 11h16v5H4zM6 16v4M18 16v4" /></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16" /></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M2.5 10h19M6 15h4" /></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" /></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" /></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></symbol>
+    <symbol id="i-spot" viewBox="0 0 24 24"><path d="M4 4l6 6M3 9l4-4 4 4-4 4zM9 13l-4 8h14l-4-8" /></symbol>
+    <symbol id="i-stair" viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3" /></symbol>
+    <symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.8" /><path d="M6 8.5l6 1.5 6-1.5M12 10v5l-3 6M12 15l3 6" /></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7.5 19v1.5M16.5 19v1.5M5 11h14" /></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12L4 7.5M12 12v9" /></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+    <!-- the rose-window mark: the lobby's round stained-glass skylight -->
+    <symbol id="mark" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.4" /><path d="M24 3v42M3 24h42" stroke="currentColor" stroke-width="2" /><path d="M24 24 L9.2 9.2 A21 21 0 0 1 24 3 Z" fill="var(--glass-blue)" /><path d="M24 24 L24 3 A21 21 0 0 1 38.8 9.2 Z" fill="var(--glass-teal)" /><path d="M24 24 L38.8 9.2 A21 21 0 0 1 45 24 Z" fill="var(--glass-gold)" /><path d="M24 24 L45 24 A21 21 0 0 1 38.8 38.8 Z" fill="var(--velvet)" /><path d="M24 24 L3 24 A21 21 0 0 1 9.2 9.2 Z" fill="var(--glass-teal)" opacity=".7" /><circle cx="24" cy="24" r="5" fill="currentColor" /></symbol>
+  </svg>
+
+  <!-- Loader: the lobby's stained-glass rose window lights up pane by pane while the site loads -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="ld-glow"></div>
+    <div class="ld-center">
+      <svg class="ld-mark" viewBox="0 0 120 120">
+        <g transform="translate(60 60)">
+          <path class="ld-seg" style="--i:0;--c:#2bb3a3" d="M0 0 L0 -46 A46 46 0 0 1 46 0 Z" />
+          <path class="ld-seg" style="--i:1;--c:#b8173f" d="M0 0 L46 0 A46 46 0 0 1 0 46 Z" />
+          <path class="ld-seg" style="--i:2;--c:#f0c14b" d="M0 0 L0 46 A46 46 0 0 1 -46 0 Z" />
+          <path class="ld-seg" style="--i:3;--c:#3d5bd8" d="M0 0 L-46 0 A46 46 0 0 1 0 -46 Z" />
+          <circle class="ld-ring" r="46" pathLength="1" />
+          <path class="ld-cross" d="M0 -46V46M-46 0H46" pathLength="1" />
+          <circle class="ld-dot" r="10" />
+        </g>
+      </svg>
+      <p class="ld-local" data-bind="localName">නාමල් මාලිනී පුංචි රඟහල</p>
+      <p class="ld-name"><span>Punchi</span> <em>Theatre</em></p>
+      <div class="ld-bar"><i id="ldBar"></i></div>
+      <p class="ld-pct"><span id="ldPct">0</span><small>%</small></p>
+    </div>
+  </div>
+  <div class="wipe" id="wipe" aria-hidden="true"><i></i></div>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#/" aria-label="Namel Malini Punchi Theatre, home">
+      <svg class="brand-mark"><use href="#mark" /></svg>
+      <span class="brand-text"><b>Punchi</b><em>Theatre</em></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#/whats-on" data-nav="events">What’s on</a>
+      <a href="#/hire" data-nav="hire">Hire the stage</a>
+      <a href="#/theatre" data-nav="theatre">The theatre</a>
+      <a href="#/visit" data-nav="visit">Visit</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="lights" id="themeBtn" type="button" aria-label="House lights" title="House lights up / down">
+        <span class="lights-track"><i></i></span><span class="lights-label">House lights</span>
+      </button>
+      <a class="nav-tickets" href="#/track" aria-label="My bookings"><svg class="ic"><use href="#i-ticket" /></svg><span>My bookings</span></a>
+      <button class="account-btn" id="accountBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+        <span class="avatar" id="accountAvatar" hidden></span><span id="accountLabel">Sign in</span>
+      </button>
+      <div class="account-menu" id="accountMenu" role="menu" hidden>
+        <p class="am-name" id="amName"></p>
+        <p class="am-email" id="amEmail"></p>
+        <a href="#/track" role="menuitem">My bookings</a>
+        <button type="button" role="menuitem" id="amSignOut">Sign out</button>
+      </div>
+      <button class="burger" id="burger" type="button" aria-label="Open the menu" aria-expanded="false" aria-controls="programme"><i></i><i></i></button>
+    </div>
+  </header>
+
+  <!-- the menu: a printed programme -->
+  <div class="programme" id="programme" hidden>
+    <div class="pg-inner">
+      <p class="pg-kicker">Tonight’s programme</p>
+      <ol class="pg-list">
+        <li><a href="#/" data-peek="/img/punchi/hall-wide-sm.webp"><span>I</span>Home</a></li>
+        <li><a href="#/whats-on" data-peek="/img/punchi/stage-from-stalls-sm.webp"><span>II</span>What’s on</a></li>
+        <li><a href="#/hire" data-peek="/img/punchi/hall-from-stage-sm.webp"><span>III</span>Hire the stage</a></li>
+        <li><a href="#/theatre" data-peek="/img/punchi/lobby-skylight-sm.webp"><span>IV</span>The theatre</a></li>
+        <li><a href="#/visit" data-peek="/img/punchi/stairs-sm.webp"><span>V</span>Visit</a></li>
+        <li><a href="#/track" data-peek="/img/punchi/balcony-view-sm.webp"><span>VI</span>My bookings</a></li>
+      </ol>
+      <div class="pg-peek" aria-hidden="true"><img alt="" src="/img/punchi/hall-wide-sm.webp" /></div>
+      <p class="pg-foot" data-bind="address"></p>
+    </div>
+  </div>
+
+  <!-- Sign in / create account -->
+  <div class="modal" id="authModal" hidden>
+    <div class="modal-scrim" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="icon-btn modal-x" type="button" data-close aria-label="Close"><svg><use href="#i-x" /></svg></button>
+      <p class="kicker" id="authReason">Your account</p>
+      <h2 class="h-panel" id="authTitle">Welcome back</h2>
+      <div class="seg" role="tablist">
+        <button type="button" role="tab" data-auth-tab="login" aria-selected="true">Sign in</button>
+        <button type="button" role="tab" data-auth-tab="register" aria-selected="false">Create account</button>
+      </div>
+      <div class="google-slot" id="googleSlot" hidden>
+        <div id="googleBtn"></div>
+        <p class="or"><span>or with email</span></p>
+      </div>
+      <form id="loginForm" class="auth-form" novalidate>
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required /><small class="field-error"></small></label>
+        <label class="field"><span>Password</span><span class="pw"><input name="password" type="password" autocomplete="current-password" maxlength="128" required /><button type="button" class="pw-toggle" data-toggle-pw aria-label="Show password" aria-pressed="false"><svg><use href="#i-eye" /></svg></button></span><small class="field-error"></small></label>
+        <p class="form-error" role="alert"></p>
+        <button class="btn btn-primary block" type="submit"><span>Sign in</span><svg><use href="#i-arrow" /></svg></button>
+      </form>
+      <form id="registerForm" class="auth-form" novalidate hidden>
+        <label class="field"><span>Full name</span><input name="name" autocomplete="name" maxlength="80" required /><small class="field-error"></small></label>
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required /><small class="field-error"></small></label>
+        <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="077 123 4567" required /><small class="field-error"></small></label>
+        <label class="field"><span>Password <small>8+ characters, letters and a number</small></span><span class="pw"><input name="password" type="password" autocomplete="new-password" maxlength="128" required /><button type="button" class="pw-toggle" data-toggle-pw aria-label="Show password" aria-pressed="false"><svg><use href="#i-eye" /></svg></button></span><small class="field-error"></small></label>
+        <p class="form-error" role="alert"></p>
+        <button class="btn btn-primary block" type="submit"><span>Create account</span><svg><use href="#i-arrow" /></svg></button>
+      </form>
+      <p class="fine">By continuing you agree to our <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- ============================================================ HOME -->
+    <section class="view page view-home" data-view="home">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="kicker rise"><span class="pulse"></span><span class="si" data-bind="localName">නාමල් මාලිනී පුංචි රඟහල</span></p>
+          <h1 class="h-hero"><span class="line">The little theatre</span><span class="line">with the <em>clay walls</em></span></h1>
+          <p class="lede rise" data-bind="description"></p>
+          <div class="hero-cta rise">
+            <a class="btn btn-primary magnetic" href="#/whats-on"><span>What’s on</span><svg><use href="#i-arrow" /></svg></a>
+            <a class="btn btn-ghost magnetic" href="#/hire"><span>Hire the stage</span></a>
+          </div>
+        </div>
+        <div class="hero-now" id="heroNow" hidden></div>
+        <button class="scroll-cue" type="button" data-scroll-to="#nowShowing" aria-label="Scroll to what's on"><span></span>Scroll to walk in</button>
+      </div>
+
+      <section class="sec sec-now" id="nowShowing" aria-labelledby="nowTitle">
+        <div class="sec-head">
+          <p class="kicker"><span class="idx">01</span>Now showing</p>
+          <h2 class="h-sec" id="nowTitle" data-split>On our stage this season</h2>
+          <a class="link-arrow" href="#/whats-on">Full programme<svg><use href="#i-arrow" /></svg></a>
+        </div>
+        <div class="rail" id="homeRail" tabindex="0" aria-label="Upcoming events, drag or scroll sideways"></div>
+      </section>
+
+      <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>පුංචි රඟහල</span><i>✶</i><span>Punchi Theatre</span><i>✶</i><span>Borella · Colombo 08</span><i>✶</i><span>202 seats</span><i>✶</i><span>පුංචි රඟහල</span><i>✶</i><span>Punchi Theatre</span><i>✶</i><span>Borella · Colombo 08</span><i>✶</i><span>202 seats</span><i>✶</i></div></div>
+
+      <section class="sec sec-house" aria-labelledby="houseTitle">
+        <div class="house-grid">
+          <div class="house-copy">
+            <p class="kicker"><span class="idx">02</span>The house</p>
+            <h2 class="h-sec" id="houseTitle" data-split>Built by hand, for the closest seat in town</h2>
+            <p class="prose rv">Namel and Malini Weeramuni built the Punchi Theatre after decades of making theatre at home and abroad. Its walls were shaped by hand in thick ochre clay, the stage was laid in timber that curves out to meet the front row, and the balcony hangs so close over the stalls that every whisper carries.</p>
+            <div class="stats rv">
+              <div><b data-count="202">202</b><span>seats</span></div>
+              <div><b data-count="12">12</b><span>rows, A to L</span></div>
+              <div><b>≈ 5<small>m</small></b><span>from the middle of the house to the stage</span></div>
+            </div>
+            <a class="link-arrow" href="#/theatre">Step inside the theatre<svg><use href="#i-arrow" /></svg></a>
+          </div>
+          <div class="house-stack" id="houseStack">
+            <figure class="blob b1"><img src="/img/punchi/hall-from-stage-sm.webp" srcset="/img/punchi/hall-from-stage-sm.webp 820w, /img/punchi/hall-from-stage.webp 1600w" sizes="(max-width: 900px) 90vw, 40vw" alt="The house seen from the stage: rows of red, blue and green armchairs under the balcony" loading="lazy" /></figure>
+            <figure class="blob b2"><img src="/img/punchi/lobby-skylight-sm.webp" alt="The lobby: sculpted clay pillars under a round stained-glass skylight" loading="lazy" /></figure>
+            <figure class="blob b3"><img src="/img/punchi/clay-corner-sm.webp" alt="Ochre clay wall meeting black stone beside the stage steps" loading="lazy" /></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec sec-seatview" aria-labelledby="svTitle">
+        <div class="sv-card">
+          <p class="kicker"><span class="idx">03</span>See before you sit</p>
+          <h2 class="h-sec" id="svTitle" data-split>Sit in any seat before you book it</h2>
+          <p class="prose">Our seat map is the real room in 3D. Pick a chair and the camera sits you down in it, so you see the stage exactly as you will on the night, from the front row to the back of the balcony.</p>
+          <a class="btn btn-primary magnetic" href="#/whats-on"><span>Choose a show</span><svg><use href="#i-arrow" /></svg></a>
+        </div>
+      </section>
+
+      <section class="sec sec-hirecta" aria-labelledby="hcTitle">
+        <div class="hc-inner">
+          <svg class="stage-wave" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 160 20, 300 110, 470 64 S 790 10, 940 58 S 1120 96, 1200 52" /></svg>
+          <p class="kicker"><span class="idx">04</span>For companies, schools and artists</p>
+          <h2 class="h-sec" id="hcTitle" data-split>Take the stage</h2>
+          <p class="prose">Rehearsals, a single performance or a full run. Check which days are free, build your package and get an estimate in a minute. We confirm with a quote, and a deposit secures your dates.</p>
+          <div class="hc-steps">
+            <div><b>1</b><span>Pick free dates</span></div>
+            <div><b>2</b><span>Choose a package</span></div>
+            <div><b>3</b><span>Get your quote</span></div>
+            <div><b>4</b><span>Pay the deposit</span></div>
+          </div>
+          <a class="btn btn-primary magnetic" href="#/hire"><span>Check availability</span><svg><use href="#i-arrow" /></svg></a>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================================================ WHAT'S ON -->
+    <section class="view page view-events" data-view="events" hidden>
+      <header class="page-head">
+        <p class="kicker">The season</p>
+        <h1 class="h-page" data-split>What’s on</h1>
+        <div class="filters">
+          <div class="chips-row" id="catFilter" role="tablist" aria-label="Filter by kind"></div>
+          <div class="seg seg-sm" role="tablist" aria-label="View">
+            <button type="button" data-evview="list" aria-selected="true">List</button>
+            <button type="button" data-evview="calendar" aria-selected="false">Calendar</button>
+          </div>
+        </div>
+      </header>
+      <div class="ev-list" id="evList"></div>
+      <div class="ev-cal" id="evCal" hidden></div>
+    </section>
+
+    <!-- ============================================================ EVENT -->
+    <section class="view page view-event" data-view="event" hidden>
+      <div class="event" id="eventPage"></div>
+    </section>
+
+    <!-- ============================================================ SEATS (3D) -->
+    <section class="view flow view-seats" data-view="seats" hidden>
+      <div class="seats-head panel-glass">
+        <a class="icon-btn" href="#/whats-on" id="seatsBack" aria-label="Back to the event"><svg><use href="#i-back" /></svg></a>
+        <div>
+          <p class="kicker" id="seatsWhen">—</p>
+          <p class="seats-show" id="seatsShow">—</p>
+        </div>
+      </div>
+      <div class="legend panel-glass">
+        <div class="legend-zones" id="zoneLegend"></div>
+        <div class="legend-states">
+          <span><i class="sw sw-free"></i>Free</span>
+          <span><i class="sw sw-sel"></i>Yours</span>
+          <span><i class="sw sw-taken"></i>Taken</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="zoneTint" /><i></i><span>Colour by price</span></label>
+      </div>
+      <p class="hint" id="mapHint"><svg class="ic"><use href="#i-eye" /></svg><span class="only-fine">Click a chair to sit in it</span><span class="only-coarse">Tap a chair to sit in it</span></p>
+
+      <div class="minimap" id="minimap">
+        <div class="minimap-head">
+          <button class="mm-title" id="btnMapToggle" type="button" aria-expanded="true" aria-controls="planBox">Seat plan<svg class="mm-chev" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button>
+          <button class="icon-btn" id="btnFullMap" title="Back to the full map" aria-label="Back to the full map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+        </div>
+        <div class="plan-box" id="planBox"><svg class="plan" id="seatPlan" role="img" aria-label="Seat plan. Tap a seat to view from it"></svg></div>
+        <p class="minimap-foot"><span class="mm-desk">Tap another seat to jump there</span><span class="mm-phone">Drag to move · tap a seat to sit in it</span></p>
+      </div>
+
+      <div class="seat-card panel-glass" id="seatCard">
+        <div class="seat-card-top">
+          <div><p class="kicker">You’re sitting in</p><p class="seat-name" id="scName">Row H · Seat 12</p></div>
+          <span class="badge" id="scView">Excellent view</span>
+        </div>
+        <div class="seat-facts"><span><b id="scDist">5.2 m</b> to the stage</span><span><b id="scPrice">LKR 2,500</b> · <span id="scZone">Downstairs</span></span></div>
+        <div class="seat-card-actions">
+          <button class="btn btn-ghost sm" id="btnBackMap" type="button"><svg><use href="#i-back" /></svg><span>Full map</span></button>
+          <button class="btn btn-ghost sm danger" id="btnRemoveSeat" type="button"><span>Remove seat</span></button>
+        </div>
+        <p class="look-hint">Drag to look around</p>
+      </div>
+
+      <div class="dock panel-glass">
+        <div class="dock-seats">
+          <p class="kicker dock-count"><span id="dockCount">0</span> / <span data-bind="maxSeats">10</span> seats</p>
+          <div class="chips" id="dockChips"><span class="chips-empty">Tap a chair to start</span></div>
+        </div>
+        <div class="dock-total"><p class="kicker">Total</p><p class="dock-price" id="dockTotal">LKR 0</p></div>
+        <button class="btn btn-primary" id="btnToDetails" type="button" disabled><span>Continue</span><svg><use href="#i-arrow" /></svg></button>
+      </div>
+      <div class="tooltip" id="tooltip" role="status"></div>
+    </section>
+
+    <!-- ============================================================ DETAILS -->
+    <section class="view flow scroll view-details" data-view="details" hidden>
+      <div class="panel">
+        <ol class="steps" aria-label="Booking progress"><li class="done">Seats</li><li class="on">Details</li><li>Payment</li></ol>
+        <a class="back" id="detailsBack" href="#/seats"><svg><use href="#i-back" /></svg><span>Seats</span></a>
+        <h2 class="h-panel">Tickets &amp; your details</h2>
+        <p class="panel-sub" id="detailsSummary"></p>
+        <p class="show-note" id="showNote" hidden></p>
+        <div class="ticket-row" id="qtyRow" hidden>
+          <div><p class="t-name" id="qtyName">Places</p><p class="t-price" id="qtyPrice"></p></div>
+          <div class="stepper-ctl"><button type="button" data-qty="-1" aria-label="One place fewer">−</button><output id="qtyValue">1</output><button type="button" data-qty="1" aria-label="One place more">+</button></div>
+        </div>
+        <div class="type-box" id="typeBox" hidden>
+          <p class="type-title" id="typeTitle">Who are these seats for?</p>
+          <div class="ticket-row base-row"><div><p class="t-name" id="baseName">Standard</p><p class="t-price" id="basePrice"></p></div><output class="type-count" id="baseValue">0</output></div>
+          <div class="ticket-row alt-row" id="altRow" hidden>
+            <div><p class="t-name" id="altName">Student</p><p class="t-price" id="altPrice"></p></div>
+            <div class="stepper-ctl"><button type="button" data-alt="-1" aria-label="One fewer">−</button><output id="altValue">0</output><button type="button" data-alt="1" aria-label="One more">+</button></div>
+          </div>
+          <p class="type-foot" id="typeFoot"></p>
+        </div>
+        <div class="tickets" id="ticketLines"></div>
+        <div class="account-strip" id="accountStrip"></div>
+        <form id="detailsForm" novalidate>
+          <label class="field"><span>Full name</span><input name="name" autocomplete="name" required maxlength="80" aria-describedby="err-name" /><small class="field-error" id="err-name" aria-live="polite"></small></label>
+          <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="077 123 4567" aria-describedby="err-phone" /><small class="field-error" id="err-phone" aria-live="polite"></small></label>
+          <label class="field"><span>Email <small>for your e-tickets</small></span><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@example.com" aria-describedby="err-email" /><small class="field-error" id="err-email" aria-live="polite"></small></label>
+          <label class="field"><span>Note <small>optional, e.g. wheelchair space</small></span><input name="note" maxlength="300" aria-describedby="err-note" /><small class="field-error" id="err-note" aria-live="polite"></small></label>
+          <div class="summary">
+            <div class="sum-line"><span>Seats</span><b id="sumSeats">—</b></div>
+            <div class="sum-line total"><span>Total</span><b id="sumTotal">LKR 0</b></div>
+          </div>
+          <p class="form-error" id="detailsError" role="alert"></p>
+          <button class="btn btn-primary block" id="btnReserve" type="submit"><span>Hold my seats &amp; pay</span><svg><use href="#i-arrow" /></svg></button>
+          <p class="fine">Your seats are held for <b data-bind="holdMinutes">30</b> minutes while you pay. By booking you agree to our <a href="/terms" target="_blank" rel="noopener">Terms of sale</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============================================================ PAYMENT -->
+    <section class="view flow scroll view-payment" data-view="payment" hidden>
+      <div class="panel">
+        <ol class="steps" aria-label="Booking progress"><li class="done">Seats</li><li class="done">Details</li><li class="on">Payment</li></ol>
+        <div class="hold" id="holdBar"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg><span>Seats held for <b id="holdTimer">30:00</b></span></div>
+        <h2 class="h-panel">Payment</h2>
+        <div class="amount">
+          <p class="kicker">Amount</p>
+          <p class="amount-value" id="payAmount">LKR 0</p>
+          <p class="amount-ref">Reference <button class="copy" type="button" data-copy-from="payRef"><b id="payRef">PT-XXXXXX</b><svg><use href="#i-copy" /></svg></button></p>
+        </div>
+        <div class="pay-methods" id="payMethods" role="tablist" aria-label="How would you like to pay?">
+          <button type="button" class="pm" data-method="card" role="tab" aria-selected="false" hidden><svg><use href="#i-card" /></svg><b>Card or wallet</b><span>Visa, Mastercard, Amex, eZ Cash, mCash · instant</span></button>
+          <button type="button" class="pm" data-method="bank" role="tab" aria-selected="true"><svg><use href="#i-bank" /></svg><b>Bank transfer</b><span>Transfer, then upload the receipt · confirmed by our box office</span></button>
+        </div>
+        <div class="pm-panel" id="pmCard" hidden>
+          <p class="panel-sub">You’ll go to PayHere’s secure page to pay, then come straight back here with your tickets.</p>
+          <button class="btn btn-primary block" id="btnPayCard" type="button"><span>Pay securely</span><svg><use href="#i-arrow" /></svg></button>
+          <p class="fine" id="payhereNote"></p>
+        </div>
+        <div class="pm-panel" id="pmBank">
+          <dl class="bank" id="bankDetails"></dl>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload your receipt">
+            <input type="file" id="receiptInput" accept="image/*,application/pdf" hidden />
+            <div class="drop-empty"><svg><use href="#i-upload" /></svg><p><b>Upload your receipt</b><br /><span>Drop it here or tap to choose · JPG, PNG, PDF · max <span data-bind="maxUploadMb">8</span> MB</span></p></div>
+            <div class="drop-file"><div class="drop-thumb" id="dropThumb"></div><div class="drop-meta"><b id="dropName">receipt.jpg</b><span id="dropSize">1.2 MB</span></div><button class="icon-btn" id="dropClear" type="button" aria-label="Remove file"><svg><use href="#i-x" /></svg></button></div>
+            <div class="progress" id="uploadProgress"><i></i></div>
+          </div>
+          <button class="btn btn-primary block" id="btnSubmitReceipt" type="button" disabled><span>Send receipt</span></button>
+        </div>
+        <p class="form-error" id="payError" role="alert"></p>
+        <div class="pay-foot">
+          <a href="#/seats" class="btn btn-ghost sm"><span>Change seats</span></a>
+          <button class="btn btn-ghost sm" id="btnLater" type="button"><span>I’ll pay later</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ DONE -->
+    <section class="view flow scroll view-done" data-view="done" hidden>
+      <div class="panel center">
+        <div class="done-mark"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg></div>
+        <h2 class="h-panel" id="doneTitle">Receipt received</h2>
+        <p class="panel-sub" id="doneSub">Our box office checks your transfer and confirms your seats, usually within a few hours. Your e-tickets then appear under My bookings.</p>
+        <div class="ref-big"><span class="kicker">Booking reference</span><b id="doneRef">PT-XXXXXX</b></div>
+        <div class="done-grid" id="doneGrid"></div>
+        <div class="done-actions"><a class="btn btn-primary" id="doneTrack" href="#/track"><span>My bookings</span></a><a class="btn btn-ghost" href="#/whats-on"><span>Book another show</span></a></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ MY BOOKINGS -->
+    <section class="view page view-track" data-view="track" hidden>
+      <header class="page-head">
+        <p class="kicker">Your stub drawer</p>
+        <h1 class="h-page" data-split>My bookings</h1>
+      </header>
+      <div class="trk">
+        <div class="trk-side">
+          <div class="profile" id="accountBookings" hidden>
+            <div class="pf-head"><span class="avatar lg" id="pfAvatar"></span><div><p class="pf-name" id="pfName"></p><p class="pf-sub" id="accountBookingsSub"></p></div>
+              <button class="icon-btn" id="refreshBookings" type="button" title="Refresh" aria-label="Refresh bookings"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg></button></div>
+            <div class="pf-stats" id="pfStats"></div>
+            <button class="btn btn-ghost sm" id="pfSignOut" type="button"><svg><use href="#i-logout" /></svg><span>Sign out</span></button>
+          </div>
+          <div id="trackIntro">
+            <p class="prose">Sign in to see every booking in one place, or find one with its reference and the mobile number you booked with.</p>
+            <button class="btn btn-primary" type="button" data-open-auth="login"><span>Sign in</span></button>
+          </div>
+          <form class="track-form" id="trackForm" novalidate>
+            <p class="kicker">Find a booking</p>
+            <label class="field"><span>Reference</span><input name="ref" placeholder="PT-… or PH-…" autocapitalize="characters" required /></label>
+            <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="tel" placeholder="077 123 4567" required /></label>
+            <p class="form-error" id="trackError" role="alert"></p>
+            <button class="btn btn-ghost block" type="submit"><span>Find booking</span></button>
+          </form>
+          <div class="wallet" id="wallet" hidden></div>
+        </div>
+        <div class="trk-main">
+          <div class="seg" role="tablist" aria-label="Bookings">
+            <button type="button" data-trk="tickets" aria-selected="true">Tickets</button>
+            <button type="button" data-trk="hires" aria-selected="false">Venue hire</button>
+          </div>
+          <div id="recentBookings"></div>
+          <div id="accountList"></div>
+          <div id="hireList" hidden></div>
+          <div id="trackResult"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ HIRE -->
+    <section class="view page view-hire" data-view="hire" hidden>
+      <div class="hero hero-hire">
+        <div class="hero-copy">
+          <p class="kicker rise">Venue hire</p>
+          <h1 class="h-hero"><span class="line">Stand where</span><span class="line">they <em>stood</em></span></h1>
+          <p class="lede rise">This is the view from our stage. A 202-seat house that feels full at forty, a wooden floor with history in its scuffs, and a lighting rig ready to go. Rehearse, premiere or run for a week.</p>
+          <div class="hero-cta rise"><button class="btn btn-primary magnetic" type="button" data-scroll-to="#hireBuilder"><span>Check dates</span><svg><use href="#i-arrow" /></svg></button><button class="btn btn-ghost magnetic" type="button" data-scroll-to="#hireSpecs"><span>Technical specs</span></button></div>
+        </div>
+      </div>
+
+      <section class="sec sec-packages" aria-labelledby="pkTitle">
+        <div class="sec-head"><p class="kicker"><span class="idx">01</span>Packages</p><h2 class="h-sec" id="pkTitle" data-split>Three ways to take the stage</h2></div>
+        <div class="packages" id="packages"></div>
+        <p class="fine center" id="pkNote"></p>
+      </section>
+
+      <section class="sec sec-builder" id="hireBuilder" aria-labelledby="hbTitle">
+        <div class="sec-head"><p class="kicker"><span class="idx">02</span>Plan your booking</p><h2 class="h-sec" id="hbTitle" data-split>Your cue sheet</h2></div>
+        <div class="builder">
+          <form class="cues" id="hireForm" novalidate>
+            <fieldset class="cue" data-cue="1">
+              <legend><span>Cue 1</span>Pick your dates</legend>
+              <div class="hcal" id="hireCal"></div>
+              <div class="hcal-legend"><span><i class="d-free"></i>Free</span><span><i class="d-pencil"></i>On hold</span><span><i class="d-booked"></i>Booked</span><span><i class="d-pick"></i>Your pick</span></div>
+              <div class="picked" id="pickedDates"><p class="fine">Tap a date to add it. Tap again to remove.</p></div>
+            </fieldset>
+            <fieldset class="cue" data-cue="2">
+              <legend><span>Cue 2</span>Choose a package</legend>
+              <div class="pk-pick" id="pkPick"></div>
+            </fieldset>
+            <fieldset class="cue" data-cue="3">
+              <legend><span>Cue 3</span>Extras</legend>
+              <div class="addons" id="addons"></div>
+            </fieldset>
+            <fieldset class="cue" data-cue="4">
+              <legend><span>Cue 4</span>About your event</legend>
+              <div class="grid2">
+                <label class="field"><span>Working title</span><input name="title" maxlength="100" required placeholder="e.g. Kuveni, a new play" /></label>
+                <label class="field"><span>Kind of event</span><select name="type"><option>Performance</option><option>Rehearsal</option><option>Concert</option><option>Dance</option><option>School production</option><option>Film screening</option><option>Talk or launch</option><option>Workshop</option><option>Other</option></select></label>
+                <label class="field"><span>Expected audience</span><input name="audience" type="number" min="0" max="202" inputmode="numeric" placeholder="up to 202" /></label>
+                <label class="field check"><input type="checkbox" name="sellOnSite" /><span>Sell tickets for it on this website</span></label>
+              </div>
+              <label class="field"><span>Tell us about it <small>optional</small></span><textarea name="description" rows="3" maxlength="1200" placeholder="What’s the show? Who’s performing? Anything unusual on stage?"></textarea></label>
+              <label class="field"><span>Technical needs <small>optional</small></span><textarea name="techNotes" rows="2" maxlength="1500" placeholder="Lighting states, sound, projection, set, get-in time…"></textarea></label>
+            </fieldset>
+            <fieldset class="cue" data-cue="5">
+              <legend><span>Cue 5</span>Your details</legend>
+              <div class="grid2">
+                <label class="field"><span>Your name</span><input name="name" autocomplete="name" maxlength="80" required /><small class="field-error"></small></label>
+                <label class="field"><span>Company / school <small>optional</small></span><input name="org" autocomplete="organization" maxlength="100" /></label>
+                <label class="field"><span>Mobile</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="077 123 4567" /><small class="field-error"></small></label>
+                <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required /><small class="field-error"></small></label>
+              </div>
+            </fieldset>
+          </form>
+          <aside class="estimate" id="estimate" aria-live="polite">
+            <div class="est-paper">
+              <p class="kicker">Estimate</p>
+              <div class="est-lines" id="estLines"><p class="fine">Pick dates and a package to see the price.</p></div>
+              <div class="est-total"><span>Total</span><b id="estTotal">—</b></div>
+              <div class="est-dep"><span id="estDepLabel">Deposit to confirm</span><b id="estDeposit">—</b></div>
+              <p class="fine" id="estNotes"></p>
+              <p class="form-error" id="hireError" role="alert"></p>
+              <button class="btn btn-primary block" id="btnHire" type="button"><span>Send booking request</span><svg><use href="#i-arrow" /></svg></button>
+              <p class="fine">No payment yet. We pencil your dates, reply with a quote, and your dates are confirmed once the deposit is paid. <a href="#/hire" data-scroll-to="#hireTerms">Hire terms</a></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="sec sec-specs" id="hireSpecs" aria-labelledby="spTitle">
+        <div class="sec-head"><p class="kicker"><span class="idx">03</span>The technical bit</p><h2 class="h-sec" id="spTitle" data-split>Stage &amp; house specifications</h2></div>
+        <div class="specs">
+          <div class="spec"><svg><use href="#i-spot" /></svg><h3>Stage</h3><ul><li>Raised timber stage with a curving apron that reaches out to row A</li><li>Proscenium opening approx. 9.4 m wide × 3.7 m high <em>(to be confirmed on site)</em></li><li>Black legs and borders, red house curtain, white cyclorama</li><li>Stage-left steps to the house for entrances through the audience</li></ul></div>
+          <div class="spec"><svg><use href="#i-bulb" /></svg><h3>Lighting</h3><ul><li>Front-of-house bars and two bars over the stage, with lanterns rigged</li><li>Control booth at the back of the balcony with a view of the whole stage</li><li>Haze machine on request</li><li>Our technician can run your show, or you can bring your own operator</li></ul></div>
+          <div class="spec"><svg><use href="#i-mic" /></svg><h3>Sound &amp; vision</h3><ul><li>House PA with playback from the booth</li><li>Wireless microphones on request</li><li>Projector and screen on request</li></ul></div>
+          <div class="spec"><svg><use href="#i-users" /></svg><h3>House</h3><ul><li>202 seats: 136 in the stalls (rows A–H and the side block), 66 in the balcony (rows I–L)</li><li>Foyer with box-office counter</li><li>Dressing rooms backstage</li><li>Front-of-house ushers on request</li></ul></div>
+        </div>
+        <p class="fine center">Measurements are approximate. Ask us for the full technical rider and ground plan before your get-in.</p>
+      </section>
+
+      <section class="sec sec-terms" id="hireTerms" aria-labelledby="htTitle">
+        <div class="terms-card">
+          <h2 class="h-sec sm" id="htTitle">How hiring works</h2>
+          <ol class="flow-steps">
+            <li><b>Request</b><span>Send your dates and package. They are pencilled for you straight away, so nobody else can take them while we prepare your quote.</span></li>
+            <li><b>Quote</b><span>We confirm the price and any extras. Your dates are held for <b data-bind="pencilDays">5</b> days.</span></li>
+            <li><b>Deposit</b><span>Pay <b data-bind="depositPct">30</b>% by card or bank transfer. Your dates are now confirmed.</span></li>
+            <li><b>Balance</b><span>The rest is due <b data-bind="balanceDays">7</b> days before your first date. Then it’s yours: get in, light it, play it.</span></li>
+          </ol>
+          <p class="prose sm" data-bind="hireTerms"></p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================================================ HIRE STATUS -->
+    <section class="view page view-hirestatus" data-view="hirestatus" hidden>
+      <div class="hire-status" id="hireStatus"></div>
+    </section>
+
+    <!-- ============================================================ THE THEATRE -->
+    <section class="view page view-theatre" data-view="theatre" hidden>
+      <div class="hero hero-theatre">
+        <div class="hero-copy">
+          <p class="kicker rise">The theatre</p>
+          <h1 class="h-hero"><span class="line">A cave of clay,</span><span class="line">a well of <em>light</em></span></h1>
+          <p class="lede rise">From the street it looks carved rather than built. Inside, sculpted pillars rise to a round stained-glass skylight, and a narrow stair climbs through walls of raw earth to the hall.</p>
+        </div>
+      </div>
+      <section class="sec sec-story">
+        <div class="story">
+          <div class="story-text">
+            <p class="kicker"><span class="idx">01</span>Our story</p>
+            <h2 class="h-sec" data-split>Namel &amp; Malini’s little theatre</h2>
+            <p class="prose rv">The Namel and Malini Arts Circle began in 1976. After many years of making theatre, much of it abroad, the Weeramunis came home to Colombo with a long-held dream: a small theatre of their own, where audiences sit close enough to see an actor think. They built it on Dr. N. M. Perera Mawatha in Borella, and it has been home to Sinhala and English drama, children’s theatre, dance, music and festivals ever since.</p>
+            <p class="prose rv">It is called <em>punchi</em>, little, with affection. The house holds 202 people, and none of them is far from the stage.</p>
+          </div>
+          <figure class="blob tall"><img src="/img/punchi/exterior.webp" alt="The theatre's sculpted façade at night, lit warm against the dark" loading="lazy" /></figure>
+        </div>
+      </section>
+      <section class="sec sec-spaces" aria-labelledby="spcTitle">
+        <div class="sec-head"><p class="kicker"><span class="idx">02</span>Walk through</p><h2 class="h-sec" id="spcTitle" data-split>From the street to your seat</h2></div>
+        <div class="walk" id="walk">
+          <article class="walk-step"><figure><img src="/img/punchi/lobby-skylight-sm.webp" srcset="/img/punchi/lobby-skylight-sm.webp 820w, /img/punchi/lobby-skylight.webp 1600w" sizes="(max-width: 900px) 90vw, 45vw" alt="Lobby pillars and the stained-glass skylight" loading="lazy" /></figure><div><span class="ws-n">01</span><h3>The foyer</h3><p>Hand-sculpted clay pillars, a painted Sri Lankan mask over the arch, and a round skylight of blue, teal and gold glass.</p></div></article>
+          <article class="walk-step"><figure><img src="/img/punchi/stairs-sm.webp" srcset="/img/punchi/stairs-sm.webp 820w, /img/punchi/stairs.webp 1600w" sizes="(max-width: 900px) 90vw, 45vw" alt="A long concrete stair between rough earth walls" loading="lazy" /></figure><div><span class="ws-n">02</span><h3>The stair</h3><p>A climb between walls of raw earth, lit green and amber, with the season’s posters on the way up.</p></div></article>
+          <article class="walk-step"><figure><img src="/img/punchi/hall-wide-sm.webp" srcset="/img/punchi/hall-wide-sm.webp 820w, /img/punchi/hall-wide.webp 1600w" sizes="(max-width: 900px) 90vw, 45vw" alt="The hall from the stage, with the balcony and lighting rig" loading="lazy" /></figure><div><span class="ws-n">03</span><h3>The hall</h3><p>Ochre walls, the balcony on its black fascia, and rows of armchairs in every colour, each one different.</p></div></article>
+          <article class="walk-step"><figure><img src="/img/punchi/balcony-view-sm.webp" srcset="/img/punchi/balcony-view-sm.webp 820w, /img/punchi/balcony-view.webp 1600w" sizes="(max-width: 900px) 90vw, 45vw" alt="The stage seen from the balcony" loading="lazy" /></figure><div><span class="ws-n">04</span><h3>The balcony</h3><p>Four rows over the back of the stalls, against warm timber panelling, with the control booth in the corner.</p></div></article>
+          <article class="walk-step"><figure><img src="/img/punchi/wings-sm.webp" srcset="/img/punchi/wings-sm.webp 820w, /img/punchi/wings.webp 1600w" sizes="(max-width: 900px) 90vw, 45vw" alt="The curving apron of the stage seen from the wings" loading="lazy" /></figure><div><span class="ws-n">05</span><h3>The stage</h3><p>Old timber boards whose front edge swells and dips like a wave, so the front row is never quite in a straight line.</p></div></article>
+        </div>
+      </section>
+      <section class="sec sec-tour" aria-labelledby="tourTitle">
+        <div class="tour-card" id="tourCard">
+          <svg class="tour-ic"><use href="#i-cube" /></svg>
+          <p class="kicker"><span class="idx">03</span>360° tour</p>
+          <h2 class="h-sec" id="tourTitle">Look around from your sofa</h2>
+          <p class="prose" id="tourText">A 360° tour of the building, the hall and the stage is on its way. Meanwhile, the 3D hall in our seat map lets you sit in any chair.</p>
+          <div class="tour-slot" id="tourSlot" hidden></div>
+          <a class="btn btn-ghost" href="#/whats-on"><span>Try a seat now</span></a>
+        </div>
+      </section>
+      <section class="sec sec-gallery" aria-label="Gallery">
+        <div class="gallery" id="gallery">
+          <img src="/img/punchi/stage-from-aisle-sm.webp" alt="The stage from the side aisle under the concrete ceiling" loading="lazy" />
+          <img src="/img/punchi/stalls-sm.webp" alt="The stalls, balcony and lighting from the stage" loading="lazy" />
+          <img src="/img/punchi/lobby-door-sm.webp" alt="A red timber door between sculpted pillars in the foyer" loading="lazy" />
+          <img src="/img/punchi/balcony-row-sm.webp" alt="Balcony seats looking down to the stage" loading="lazy" />
+          <img src="/img/punchi/stage-from-stalls-sm.webp" alt="The stage and curtains from the back of the stalls" loading="lazy" />
+          <img src="/img/punchi/clay-corner-sm.webp" alt="Ochre clay and black stone by the stage" loading="lazy" />
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================================================ VISIT -->
+    <section class="view page view-visit" data-view="visit" hidden>
+      <header class="page-head">
+        <p class="kicker">Plan your evening</p>
+        <h1 class="h-page" data-split>Visit</h1>
+      </header>
+      <div class="visit">
+        <div class="v-card v-where">
+          <svg><use href="#i-pin" /></svg>
+          <h3>Find us</h3>
+          <p data-bind="address"></p>
+          <a class="btn btn-primary" id="mapLink" href="#" target="_blank" rel="noopener"><span>Open in Maps</span><svg><use href="#i-arrow" /></svg></a>
+        </div>
+        <div class="v-card"><svg><use href="#i-clock" /></svg><h3>Box office</h3><p data-bind="boxOfficeHours"></p><p class="fine">Doors open 30 minutes before the show. Latecomers are seated at a suitable break.</p></div>
+        <div class="v-card"><svg><use href="#i-car" /></svg><h3>Getting here</h3><p>We’re on Cotta Road in Borella, a short ride from Borella junction. Parking on the street is limited, so a tuk-tuk or taxi is easiest.</p></div>
+        <div class="v-card"><svg><use href="#i-stair" /></svg><h3>Access</h3><p>The hall is up a flight of stairs and the balcony up another. If you need help or a step-free seat, add a note to your booking or call us and we’ll plan it with you.</p></div>
+      </div>
+      <section class="sec faq" aria-labelledby="faqTitle">
+        <h2 class="h-sec sm" id="faqTitle">Questions</h2>
+        <details><summary>How do I get my tickets?</summary><p>Once your payment is confirmed, your e-tickets appear under My bookings, one per seat, each with its own QR code. Show them on your phone at the door, or download them as a PDF.</p></details>
+        <details><summary>How do I pay?</summary><p>By card or mobile wallet through PayHere where available, or by bank transfer. For a transfer, upload a photo of the receipt and our box office confirms it.</p></details>
+        <details><summary>How long are my seats held?</summary><p>For <b data-bind="holdMinutes">30</b> minutes while you pay. If the hold runs out, the seats go back on sale.</p></details>
+        <details><summary>Can I change or cancel?</summary><p>Unpaid holds can be released from My bookings. For paid tickets, contact us; refunds follow the producer’s policy and our <a href="/terms">terms of sale</a>.</p></details>
+        <details><summary>Is the balcony a good seat?</summary><p>Yes. It hangs over the back of the stalls, so the balcony is closer to the stage than it looks on the plan. Try it in the 3D seat map before you book.</p></details>
+        <details><summary>Can I hire the theatre?</summary><p>Yes, for rehearsals, performances and runs. See <a href="#/hire">Hire the stage</a> to check dates and get an estimate.</p></details>
+      </section>
+      <section class="sec contact" aria-label="Contact">
+        <a class="ct" id="ctPhone" href="#"><svg><use href="#i-phone" /></svg><span>Call</span><b data-bind="phone"></b></a>
+        <a class="ct" id="ctWhatsapp" href="#" target="_blank" rel="noopener"><svg><use href="#i-whatsapp" /></svg><span>WhatsApp</span><b data-bind="whatsapp"></b></a>
+        <a class="ct" id="ctEmail" href="#"><svg><use href="#i-mail" /></svg><span>Email</span><b data-bind="email"></b></a>
+        <a class="ct" id="ctInstagram" href="#" target="_blank" rel="noopener"><svg><use href="#i-insta" /></svg><span>Instagram</span><b data-bind="instagram"></b></a>
+      </section>
+    </section>
+  </main>
+
+  <template id="footerTpl">
+    <footer class="foot">
+      <svg class="stage-wave foot-wave" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 160 20, 300 110, 470 64 S 790 10, 940 58 S 1120 96, 1200 52" /></svg>
+      <div class="foot-grid">
+        <div class="foot-brand"><svg class="brand-mark lg"><use href="#mark" /></svg><p class="foot-name">Namel Malini<br />Punchi Theatre</p><p class="foot-local" data-bind="localName"></p></div>
+        <div><p class="kicker">Visit</p><p data-bind="address"></p><p data-bind="boxOfficeHours"></p></div>
+        <div><p class="kicker">Explore</p><a href="#/whats-on">What’s on</a><a href="#/hire">Hire the stage</a><a href="#/theatre">The theatre</a><a href="#/visit">Visit</a><a href="#/track">My bookings</a></div>
+        <div><p class="kicker">Small print</p><a href="/terms">Terms of sale</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a></div>
+      </div>
+      <p class="foot-fine">© <span data-bind="year"></span> Namel Malini Punchi Theatre · Borella, Colombo 08</p>
+    </footer>
+  </template>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div class="ticket-viewer" id="ticketViewer" hidden>
+    <div class="tv-bar"><span id="tvSeat"></span><span id="tvCount"></span><button class="icon-btn" type="button" data-tv-dl aria-label="Download this ticket"><svg><use href="#i-download" /></svg></button><button class="icon-btn" type="button" data-tv-close aria-label="Close"><svg><use href="#i-x" /></svg></button></div>
+    <button class="tv-nav prev" type="button" data-tv-prev aria-label="Previous ticket"><svg><use href="#i-back" /></svg></button>
+    <img id="tvImg" alt="" />
+    <button class="tv-nav next" type="button" data-tv-next aria-label="Next ticket"><svg><use href="#i-arrow" /></svg></button>
+  </div>
+  <div class="cookie" id="cookieNote" hidden><p>We only use essential cookies to keep you signed in and your booking safe. <a href="/cookies">More</a></p><button class="btn btn-ghost sm" type="button" id="cookieOk"><span>OK</span></button></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# systemd service: keeps the booking server running and restarts it after a crash or a reboot.
+# Install:  cp deploy/absurddreams.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now absurddreams
+# Settings (port, admin login, HTTPS flags) come from /var/www/absurddreams/.env — see .env.example.
+[Unit]
+Description=Absurd Dreams tickets
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/absurddreams
+ExecStart=/usr/bin/node server.js
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+User=www-data
+Group=www-data
+# only the data folder (bookings, receipts) is writable; the rest of the system is read-only to the app
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/www/absurddreams/data
+
+[Install]
+WantedBy=multi-user.target
