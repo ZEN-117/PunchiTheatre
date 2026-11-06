@@ -1839,7 +1839,8 @@ app.use((err, req, res, _next) => {
 // skip Cloudflare and nginx by connecting to the port directly. HOST overrides it.
 const HOST = process.env.HOST || (process.env.NODE_ENV === 'production' ? '127.0.0.1' : undefined);
 // `node server.js` runs the server; the Netlify function imports the app instead (export default below)
-const isMain = !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+let isMain = false;
+try { isMain = !process.env.NETLIFY && !process.env.AWS_LAMBDA_FUNCTION_NAME && !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url); } catch {}
 if (isMain) app.listen(PORT, HOST, () => console.log(`Tickets running on http://localhost:${PORT}  (admin: /admin)${GOOGLE_CLIENT_ID ? '  · Google sign-in on' : ''}`));
 
 if (isMain) for (const sig of ['SIGINT', 'SIGTERM']) {
