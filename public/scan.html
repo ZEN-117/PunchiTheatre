@@ -6,7 +6,7 @@
   <title>Door scanner · Punchi Theatre</title>
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="Door scanner for Punchi Theatre staff: check tickets in at the venue." />
-  <meta name="theme-color" content="#191919" />
+  <meta name="theme-color" content="#0b0908" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
@@ -14,13 +14,13 @@
   <link rel="manifest" href="/site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/app.css" />
   <link rel="stylesheet" href="/css/scan.css" />
 </head>
 <body class="scan-page">
   <header class="sc-top">
-    <span class="logo" aria-hidden="true"><b class="logo-a">PUNCHI</b><b class="logo-d">THEATRE</b><i>DOOR SCANNER</i></span>
+    <span class="sc-wordmark" aria-label="Punchi Theatre door scanner">PUNCHI THEATRE<i>.</i><small>Door</small></span>
     <div class="sc-who" id="who" hidden>
       <span id="whoName"></span>
       <button type="button" class="btn-ghost sm" id="signOut">Sign out</button>
@@ -58,7 +58,7 @@
     </div>
 
     <form class="sc-manual" id="manualForm" novalidate>
-      <input name="code" placeholder="Or type a reference: AD-XXXXXX" autocapitalize="characters" autocomplete="off" aria-label="Booking reference" />
+      <input name="code" placeholder="Or type a reference: PT-XXXXXX" autocapitalize="characters" autocomplete="off" aria-label="Booking reference" />
       <button class="btn-ghost sm" type="submit">Find</button>
     </form>
   </main>

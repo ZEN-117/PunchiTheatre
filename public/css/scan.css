@@ -73,3 +73,52 @@ body.scan-page { overflow: auto; min-height: 100%; background: radial-gradient(9
 
 .sc-flash { position: fixed; left: 50%; top: 76px; z-index: 30; translate: -50% 0; padding: 12px 18px; border-radius: 14px; background: #2ecc71; color: #0b2a17; font-weight: 800; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6); animation: sc-up 0.25s ease both; }
 .sc-flash.bad { background: #ff5c5c; color: #3a0000; }
+
+/* ---------------------------------------------------------------- PUNCHI THEATRE. identity
+   The same look as the site: warm black, cream type, one signal red; Inter Tight / Inter. The door verdicts keep
+   their green / amber / red, which staff read at a glance. */
+.scan-page {
+  --bg: #0b0908; --panel: rgba(21, 17, 16, 0.88); --panel-solid: #151110;
+  --line: rgba(239, 230, 214, 0.1); --line-2: rgba(239, 230, 214, 0.18); --hair: rgba(239, 230, 214, 0.1);
+  --text: #efe6d6; --muted: #a99d8f; --dim: #7a7066;
+  --accent: #d8322b; --accent-2: #b0241e; --accent-text: #ef4a3f; --accent-soft: rgba(216, 50, 43, 0.14);
+  --lilac: #d8322b; --lilac-text: #ef4a3f;
+  --serif: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: var(--sans);
+}
+body.scan-page { background: radial-gradient(90% 55% at 50% 0%, rgba(216, 50, 43, 0.1), transparent 70%), var(--bg); color: var(--text); font-family: var(--sans); }
+.sc-top { background: rgba(11, 9, 8, 0.9); }
+.sc-wordmark { display: inline-flex; align-items: baseline; gap: 2px; font: 800 19px/1 var(--serif); letter-spacing: -0.04em; color: var(--text); white-space: nowrap; }
+.sc-wordmark i { font-style: normal; color: var(--accent); }
+.sc-wordmark small { margin-left: 10px; padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 999px; font: 600 9.5px/1 var(--sans); letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+.sc-title { font: 800 42px/1 var(--serif); letter-spacing: -0.045em; }
+.mini-label { font-weight: 600; letter-spacing: 0.22em; color: var(--muted); }
+.glass { background: var(--panel); border-color: var(--line); }
+.btn-primary { border-radius: 999px; color: #fff; background: var(--accent); box-shadow: 0 14px 32px -14px rgba(216, 50, 43, 0.85); font: 600 13px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; }
+.btn-primary:hover:not(:disabled) { background: #ef4a3f; box-shadow: 0 18px 38px -14px rgba(216, 50, 43, 0.95); }
+.btn-primary.loading::after { border-color: #fff; border-right-color: transparent; }
+.btn-primary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.btn-ghost { border-radius: 999px; font-family: var(--sans); }
+.field input:focus { border-color: rgba(216, 50, 43, 0.7); box-shadow: 0 0 0 4px rgba(216, 50, 43, 0.14); }
+.sc-show select, .sc-manual input { border-radius: 999px; padding: 0 16px; font-family: var(--sans); }
+.sc-show option { background: #151110; }
+.sc-camera { background: #080605; border-color: var(--line); }
+.sc-frame i { border-color: var(--text); }
+.sc-camera.live .sc-frame i { border-color: var(--accent); }
+.sc-result { background: #151110; }
+.sc-verdict b { font-family: var(--serif); letter-spacing: -0.02em; }
+.sc-note { background: rgba(216, 50, 43, 0.12); color: #f5cfc8; }
+.sc-seat.on { border-color: var(--accent); background: rgba(216, 50, 43, 0.14); }
+.sc-seat.scanned { box-shadow: 0 0 0 2px rgba(216, 50, 43, 0.38); }
+/* seat plan: the view tiers in the site's colours (and their current names) */
+.scan-page .plan [data-view='best'] { --vc: #e0453b; }
+.scan-page .plan [data-view='excellent'] { --vc: #ee8a2c; }
+.scan-page .plan [data-view='good'] { --vc: #6f9ae0; }
+.scan-page .plan [data-view='side'] { --vc: #8f7fb3; }
+.btn-primary svg { background: none; padding: 0; border-radius: 0; color: inherit; stroke: currentColor; }
+.sc-who { white-space: nowrap; min-width: 0; }
+.sc-who #whoName { overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
+.sc-who .btn-ghost { white-space: nowrap; flex: none; }
+.sc-wordmark { gap: 0; }
+@media (max-width: 430px) { .sc-wordmark small { display: none; } .sc-who #whoName { max-width: 40vw; } }
