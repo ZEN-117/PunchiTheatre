@@ -8,6 +8,7 @@ import { SeatPlan } from './minimap.js';
 import { drawSeatTicket, ticketsPdf, canvasBlob, saveBlob } from './tickets.js';
 import { getLayout } from '../shared/layout.js';
 import { validateName, validatePhone, validateEmail, validateEmailRequired, validatePassword, validateNote, formatPhone } from '../shared/validate.js';
+import { seatView, VIEW_KEY, VIEW_COLOR } from '../shared/stage.js';
 
 // ---------------------------------------------------------------- flow storage
 function saveFlow() {
@@ -58,7 +59,17 @@ const zonePriceText = (z, show = state.show) => (z.price == null ? 'TBA' : money
 const linesTotal = (lines) => lines.reduce((n, l) => n + l.qty * l.price, 0);
 const linesText = (lines) => (lines || []).map((l) => `${l.qty} × ${l.name}`).join(' · ');
 const bookedText = (b) => (b.show?.seated === false || !b.seats?.length ? `${b.quantity} ${b.quantity === 1 ? 'place' : 'places'}` : sortSeats(b.seats, b.show).map((id) => shortSeat(id, b.show)).join(', '));
-const ZONE_SWATCH = { front: '#f0b443', downstairs: '#d9773f', balcony: '#8b7cf0', general: '#d9773f' };
+// The seat map colours chairs by how good the view is (Best → Good); each tier is one price zone, plus the side seats
+function tierLegend(show) {
+  const seats = layoutOf(show).seats;
+  const rows = show.zones.map((z) => {
+    const s = seats.find((x) => x.zone === z.id && !x.section);
+    const view = s ? seatView(s).view : 'Good';
+    return `<span><i style="background:${VIEW_COLOR[VIEW_KEY[view]]}"></i><b>${esc(view)}</b><em>${esc(z.name)}</em>${esc(zonePriceText(z, show))}</span>`;
+  });
+  if (seats.some((x) => seatView(x).view === 'Side view')) rows.push(`<span><i style="background:${VIEW_COLOR.side}"></i><b>Side view</b><em>Angled, by the stage</em></span>`);
+  return rows.join('');
+}
 
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-copy-from],[data-copy]');
@@ -224,7 +235,7 @@ const ENTER = {
     $('#seatsShow').textContent = s.full || s.title;
     $('#seatsWhen').textContent = `${fmt(s.startsAt, { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(s.startsAt)}`;
     $('#seatsBack').href = `#/event/${encodeURIComponent(s.eventId)}`;
-    $('#zoneLegend').innerHTML = s.zones.map((z) => `<span><i style="background:${ZONE_SWATCH[z.id] || '#d9773f'}"></i><b>${esc(z.name)}</b>${esc(zonePriceText(z))}</span>`).join('');
+    $('#zoneLegend').innerHTML = tierLegend(s);
     document.body.classList.remove('seatview');
     await startVenue();
     venue?.setLayout(layoutOf(s));
@@ -389,7 +400,7 @@ function fillSeatCard(id) {
   const badge = $('#scView');
   const view = info?.view || 'Good';
   badge.textContent = view === 'Side view' ? 'Side view' : `${view} view`;
-  badge.className = 'badge ' + ({ Excellent: '', Great: 'great', Good: 'good' }[view] ?? 'side');
+  badge.className = 'badge ' + ({ Best: '', Excellent: 'excellent', Good: 'good' }[view] ?? 'side');
 }
 function renderDock() {
   const n = state.selected.length;
@@ -419,7 +430,6 @@ $('#btnBackMap').addEventListener('click', backToMap);
 $('#btnFullMap').addEventListener('click', backToMap);
 $('#btnRemoveSeat').addEventListener('click', () => venue?.current && removeSeat(venue.current));
 $('#btnToDetails').addEventListener('click', () => go('details'));
-$('#zoneTint').addEventListener('change', (e) => venue?.setZoneTint(e.target.checked));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && state.view === 'seats') backToMap();
 });

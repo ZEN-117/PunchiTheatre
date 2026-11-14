@@ -20,11 +20,13 @@ export function stageLipZ(x) {
 export const seatYaw = (s) => Math.atan2(s.x, s.z - STAGE_FOCUS_Z) * (s.rot ? 0.85 : 0.2);
 
 // How good the view is from a seat: distance to the stage and how far round to the side it sits.
-export const VIEW_KEY = { Excellent: 'excellent', Great: 'great', Good: 'good', 'Side view': 'side' };
+export const VIEW_KEY = { Best: 'best', Excellent: 'excellent', Good: 'good', 'Side view': 'side' };
+// one colour per tier, shared by the 3D seat map and its legend
+export const VIEW_COLOR = { best: '#c8231c', excellent: '#d9771c', good: '#3a6fc4', side: '#7b6a9c' };
 // Straight-line distance from a seated eye to the centre of the acting area, at the given seat height/depth
 export const stageDistance = (s, y = s.y, z = s.z) => Math.hypot(s.x, y + 1.15 - STAGE_H - 1.2, z - (STAGE_LIP - 2));
 
-const TIERS = ['Excellent', 'Great', 'Good', 'Side view'];
+const TIERS = ['Best', 'Excellent', 'Good', 'Side view'];
 const ZONE_TIER = { front: 0, downstairs: 1, balcony: 2 };
 
 // Uses the seat's real place in the room (realY/realZ) where the plan draws it elsewhere (the balcony).
@@ -39,6 +41,6 @@ export function seatView(s) {
     return { distance, angle, view: TIERS[step] };
   }
   const score = 100 - (distance < 5 ? (5 - distance) * 2.5 : (distance - 5) * 3.6) - Math.max(0, angle - 16) * 1.3;
-  const view = score > 82 ? 'Excellent' : score > 66 ? 'Great' : score > 50 ? 'Good' : 'Side view';
+  const view = score > 82 ? 'Best' : score > 66 ? 'Excellent' : score > 50 ? 'Good' : 'Side view';
   return { distance, angle, view };
 }

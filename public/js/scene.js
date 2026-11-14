@@ -19,7 +19,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ROW_GAP } from '../shared/layout.js';
-import { STAGE_LIP, STAGE_H, STAGE_FOCUS_Z, STAGE_HALF, PROS_Z, stageLipZ, seatYaw, seatView, VIEW_KEY } from '../shared/stage.js';
+import { STAGE_LIP, STAGE_H, STAGE_FOCUS_Z, STAGE_HALF, PROS_Z, stageLipZ, seatYaw, seatView, VIEW_KEY, VIEW_COLOR } from '../shared/stage.js';
 import * as T from './textures.js';
 
 export { STAGE_LIP, seatYaw, seatView, VIEW_KEY };
@@ -34,6 +34,8 @@ const STAGE_BACK = -5.6;
 const WING = PROS_HALF + 1.2; // the stage floor runs on into the wings
 const EYE = 1.15; // seated eye height above the seat's floor
 const UP = new THREE.Vector3(0, 1, 0);
+const BACK_LAMPS = [-3.3, 0.6]; // x of the back-wall lamps (the exit door is at x = -1.4)
+const CORNER_R = 1.4; // the clay curves round into the proscenium wall
 const L_LABELS = 2; // map-only extras (row letters, captions, seat beams)
 const BAL_DROP = -1.7; // the seat map lowers the balcony too, so its front never hides row H
 
@@ -62,7 +64,6 @@ const smooth = (a, b, t) => a + (b - a) * t;
 // The hall's upholstery, sampled from the photos (backs and cushions are often different colours)
 const FABRIC = ['#8f1424', '#a8192a', '#651428', '#24348a', '#2c3c9e', '#1a2150', '#1a6634', '#145330', '#22285a', '#7e1830'];
 const FABRIC_W = [3, 2, 3, 3, 2, 4, 2, 2, 3, 2];
-const ZONE_TINT = { front: '#f0b443', downstairs: '#d9773f', balcony: '#8b7cf0', standard: '#d9773f', general: '#d9773f' };
 
 function isSoftwareGL(renderer) {
   try {
@@ -240,7 +241,6 @@ export class Venue {
     this.parallax = { x: 0, y: 0, tx: 0, ty: 0 };
     this.explode = { v: 0, to: 0 }; // 0 = real room, 1 = seat-map view (balcony slid back, roof off)
     this.curtain = { v: 0, to: 0 }; // 0 = closed, 1 = open
-    this.tint = false; // colour seats by price zone instead of their fabric
     this.active = true;
     this.clock = new THREE.Clock();
 
@@ -398,6 +398,7 @@ export class Venue {
     this.wash.push(back);
     // the house key: a broad warm light over the stalls, so the chairs throw soft shadows on the raked floor
     this.key = new THREE.SpotLight('#ffd6a0', 70, 14, 1.05, 0.85, 1.3);
+    this.key.userData.base = 70;
     this.key.position.set(-1.2, 5.7, 3.4);
     this.key.target.position.set(0, 0, 3.0);
     this.shadowed(this.key, 2048);
@@ -411,7 +412,8 @@ export class Venue {
     };
     // a metre off the wall: the sconces wash the clay in a broad pool instead of burning a hot spot into it
     lamp(-HALL_X + 1.0, 2.3, 0.6, 40); lamp(HALL_X - 1.0, 2.3, 0.6, 40);
-    lamp(-HALL_X + 1.0, 2.0, 5.2, 31); lamp(HALL_X - 1.0, 2.0, 5.2, 31);
+    // the two lamps on the back wall under the balcony, either side of the exit
+    for (const x of BACK_LAMPS) lamp(x, 2.4, BACK_Z - 1.0, 22, 6);
     lamp(0, 2.1, 4.6, 30, 8); // under the balcony
     lamp(0, 5.2, 5.6, 34, 9); // over the balcony
   }
@@ -443,17 +445,45 @@ export class Venue {
     w.add(floor);
 
     // side walls: clay, with a black stone pier where they meet the proscenium
-    const len = BACK_Z - PROS_Z;
+    const len = BACK_Z - PROS_Z - CORNER_R;
     for (const side of [-1, 1]) {
       const wall = new THREE.Mesh(clayWall(len, CEIL, { seed: side + 3 }), M.clay);
       wall.rotation.y = -side * Math.PI / 2;
-      wall.position.set(side * HALL_X, CEIL / 2, (BACK_Z + PROS_Z) / 2);
+      wall.position.set(side * HALL_X, CEIL / 2, (BACK_Z + PROS_Z + CORNER_R) / 2);
       w.add(wall);
-      const pier = new THREE.Mesh(new RoundedBoxGeometry(1.2, CEIL, 0.9, 2, 0.12), M.stoneFlat);
-      pier.position.set(side * (HALL_X - 0.55), CEIL / 2, PROS_Z + 0.42);
-      w.add(pier);
+      // no hard corner by the stage: the clay sweeps round in a curve into the black proscenium wall
+      const arc = (CORNER_R * Math.PI) / 2;
+      const fg = clayWall(arc, CEIL, { seed: side + 7 });
+      const fp = fg.attributes.position;
+      const cx = side * (HALL_X - CORNER_R), cz = PROS_Z + CORNER_R;
+      for (let i = 0; i < fp.count; i++) {
+        const u = (fp.getX(i) + arc / 2) / arc;
+        const phi = (side > 0 ? 1 - u : u) * (Math.PI / 2); // 0 on the side wall … π/2 on the proscenium (wound to face the room)
+        const r = CORNER_R - fp.getZ(i); // lumps push into the room
+        fp.setXYZ(i, cx + side * Math.cos(phi) * r, fp.getY(i), cz - Math.sin(phi) * r);
+      }
+      fg.computeVertexNormals();
+      w.add(new THREE.Mesh(fg, M.clay));
+      // a rough clay pillar standing proud of the wall, part-way down the stalls
+      const pg = new RoundedBoxGeometry(0.5, CEIL, 0.85, 3, 0.18);
+      const pp = pg.attributes.position, pn = pg.attributes.normal, puv = pg.attributes.uv;
+      const shade = new Float32Array(pp.count * 3);
+      for (let i = 0; i < pp.count; i++) {
+        const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i);
+        const n = T.fbm(x * 3 + z * 3 + side * 5, y * 1.6, 3) - 0.5;
+        pp.setXYZ(i, x + pn.getX(i) * n * 0.09, y, z + pn.getZ(i) * n * 0.09);
+        puv.setXY(i, (Math.abs(pn.getX(i)) > Math.abs(pn.getZ(i)) ? z : x) / 2.6, (y + CEIL / 2) / 2.6);
+        const k = 0.8 * (0.75 + 0.25 * Math.min(1, (y + CEIL / 2) * 0.6)); // darker at the foot, like the walls
+        shade[i * 3] = k; shade[i * 3 + 1] = k * 0.98; shade[i * 3 + 2] = k * 0.95;
+      }
+      pg.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+      pg.computeVertexNormals();
+      const pillar = new THREE.Mesh(pg, M.clay);
+      pillar.position.set(side * (HALL_X - 0.1), CEIL / 2, 2.4);
+      pillar.castShadow = pillar.receiveShadow = true;
+      w.add(pillar);
       // wall lamps: small brass boxes with a warm bulb and photographic glare
-      for (const [y, z] of [[2.3, 0.6], [2.0, 5.2]]) this.lampAt(side * (HALL_X - 0.22), y, z, 0.9);
+      this.lampAt(side * (HALL_X - 0.22), 2.3, 0.6, 0.9); // one wall lamp each side, near the stage
     }
     // back wall: clay with the exit door on the aisle
     const backG = new THREE.Mesh(clayWall(HALL_X * 2, CEIL, { seed: 9 }), M.clay);
@@ -468,6 +498,7 @@ export class Venue {
     exit.position.set(-1.4, 2.3 + 0.85, BACK_Z - 0.22);
     exit.rotation.y = Math.PI;
     this.backWall.add(frame, door, exit);
+    for (const x of BACK_LAMPS) this.lampAt(x, 2.4, BACK_Z - 0.2, 0.75, this.backWall);
 
     // proscenium wall: black stone with the opening
     const pros = new THREE.Shape();
@@ -529,11 +560,17 @@ export class Venue {
     w.add(stage);
     this.stageLip = lip;
 
-    // a few wooden steps up to the apron by the side block
+    // three wooden steps up to the apron at the side: each tread runs back under the stage's curved edge,
+    // so the flight butts into the stage wherever the lip swells or dips
+    const sx0 = -6.15, sx1 = -5.25;
+    let lipMin = Infinity, lipMax = -Infinity;
+    for (let x = sx0; x <= sx1 + 1e-6; x += 0.05) { const z = stageLipZ(x); lipMin = Math.min(lipMin, z); lipMax = Math.max(lipMax, z); }
     for (let i = 0; i < 3; i++) {
-      const h = STAGE_H * ((i + 1) / 4);
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, 0.3), [M.apron, M.apron, M.stageTop, M.apron, M.apron, M.apron]);
-      st.position.set(-5.75, h / 2, stageLipZ(-5.75) + 0.95 - i * 0.3);
+      const h = STAGE_H * ((3 - i) / 4); // the tallest against the stage
+      const zFront = lipMax + 0.3 * (i + 1), zBack = lipMin - 0.3;
+      const st = new THREE.Mesh(new THREE.BoxGeometry(sx1 - sx0, h, zFront - zBack), [M.apron, M.apron, M.stageTop, M.apron, M.apron, M.apron]);
+      st.position.set((sx0 + sx1) / 2, h / 2, (zFront + zBack) / 2);
+      st.receiveShadow = true;
       w.add(st);
     }
 
@@ -572,23 +609,6 @@ export class Venue {
     fringe.position.set(0, PROS_TOP - 0.66, PROS_Z - 0.1);
     w.add(fringe);
 
-    // the ghost light: a bare bulb on a stand, left burning on an empty stage (a theatre tradition)
-    const ghost = new THREE.Group();
-    ghost.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.5, 6).translate(0, 0.75, 0), M.metal));
-    ghost.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 12).translate(0, 0.01, 0), M.metal));
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), M.glow);
-    bulb.position.y = 1.58;
-    const cage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: '#222', wireframe: true }));
-    cage.position.y = 1.58;
-    const glare = new THREE.Sprite(this.mat.glare);
-    glare.scale.setScalar(0.9);
-    glare.position.y = 1.58;
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.tex.pool, color: '#ffcf8a', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
-    pool.position.y = 0.01;
-    ghost.add(bulb, cage, glare, pool);
-    ghost.position.set(0.6, STAGE_H, -3.5);
-    this.ghost = ghost;
-    w.add(ghost);
     // six lanterns on the bar over the stage, each throwing a beam through the haze and a pool on the boards
     this.stageBeams = [];
     const poolMat = new THREE.MeshBasicMaterial({ map: this.tex.pool, color: '#ffc988', transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -662,6 +682,8 @@ export class Venue {
     const stageRoof = new THREE.Mesh(new THREE.PlaneGeometry(WING * 2, PROS_Z - STAGE_BACK).rotateX(Math.PI / 2), M.black);
     stageRoof.position.set(0, CEIL, (PROS_Z + STAGE_BACK) / 2);
     r.add(stageRoof);
+    // two downlights in the ceiling over the balcony
+    for (const x of [-1.7, 1.3]) this.lampAt(x, CEIL - 0.1, BACK_Z - 2.3, 0.6, r);
     for (const z of [-0.6, 2.6, 5.4]) {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(HALL_X * 2, 0.45, 0.35), M.fascia);
       beam.position.set(0, CEIL - 0.22, z);
@@ -891,6 +913,8 @@ export class Venue {
       return [back, R() < 0.55 ? back.clone().offsetHSL(0, 0, (R() - 0.5) * 0.06) : pick()];
     });
     this.seatLook = new Array(n).fill(null);
+    this.tierCols = null;
+    this.tierMix = null;
     this.world.add(this.shadows, this.frame, this.arms, this.shell, this.cushion);
     this.placeSeats();
 
@@ -938,9 +962,17 @@ export class Venue {
       this.balconyRail.visible = e < 0.4;
     }
     if (this.balconyLabel) this.balconyLabel.position.z = this.balconyLabel.userData.z + e * this.balconyShift;
-    this.mapLight.intensity = e * 2.6;
-    this.mapFill.intensity = e * 1.1;
-    this.hemi.intensity = (this.hemiBase ?? 1) + e * 0.8;
+    // the seat map fades the chairs from their fabric to their view-tier colours
+    if (Math.abs(e - (this.tierMix ?? -1)) > 0.02 || ((e === 0 || e === 1) && e !== this.tierMix)) {
+      this.tierMix = e;
+      this.refreshColors();
+    }
+    // even work light for the map; the warm key over the stalls fades out so it doesn't burn a hot spot into the colours
+    this.mapLight.intensity = e * 1.8;
+    this.mapFill.intensity = e * 0.9;
+    this.hemi.intensity = (this.hemiBase ?? 1) + e * 0.5;
+    this.key.intensity = (this.key.userData.base ??= this.key.intensity) * (1 - 0.85 * e);
+    for (const l of this.house) l.intensity = (l.userData.base ??= l.intensity) * (1 - 0.7 * e);
     this.roof.visible = e < 0.98;
     this.backWall.visible = e < 0.5;
     this.refreshSpots();
@@ -953,10 +985,14 @@ export class Venue {
     for (const r of rows) {
       const balc = this.isBalconyRow(r.row);
       const m = mat(r.row);
-      for (const x of [r.minX - 0.8, r.maxX + 0.8]) {
+      // a row split by an aisle gets its letter in the aisle, clear of the angled end seats; a full row gets one at each end
+      const rs = this.layout.seats.filter((s) => s.row === r.row && !s.section).sort((a, b) => a.gx - b.gx);
+      const gap = rs.findIndex((s, i) => i > 0 && s.gx - rs[i - 1].gx > 1.5);
+      const xs = gap > 0 ? [(rs[gap].x + rs[gap - 1].x) / 2] : [r.minX - 0.8, r.maxX + 0.8];
+      for (const x of xs) {
         const sp = new THREE.Sprite(m);
-        sp.scale.setScalar(0.55);
-        const seat = this.layout.seats.find((s) => s.row === r.row && !s.section);
+        sp.scale.setScalar(0.5);
+        const seat = rs[0];
         const p = balc ? this.seatPlan(seat) : this.seatReal(seat);
         sp.position.set(x, p.y + 0.65, p.z);
         sp.layers.set(L_LABELS);
@@ -988,11 +1024,6 @@ export class Venue {
     this.selected = new Set(ids);
     this.refreshColors();
   }
-  setZoneTint(on) {
-    this.tint = !!on;
-    this.seatLook.fill(null);
-    this.refreshColors();
-  }
   isAvailable(id) {
     return !this.unavailable.has(id) && !this.blockedSet.has(id);
   }
@@ -1008,24 +1039,25 @@ export class Venue {
     this.dirty = true;
     const seats = this.layout.seats;
     const grey = new THREE.Color('#3a3634');
-    const gold = new THREE.Color('#ffc65a').multiplyScalar(1.6);
-    const gold2 = new THREE.Color('#ffd98a').multiplyScalar(1.4);
-    const a = new THREE.Color(), b = new THREE.Color();
+    const yours = new THREE.Color('#fff1d6').multiplyScalar(1.6);
+    const yours2 = new THREE.Color('#ffe2b5').multiplyScalar(1.35);
+    const white = new THREE.Color('#ffffff');
+    const a = new THREE.Color(), b = new THREE.Color(), tier = new THREE.Color();
+    // on the seat map every chair wears its view tier's colour (Best, Excellent, Good, Side view); in the room, its fabric
+    this.tierCols ??= seats.map((s) => new THREE.Color(VIEW_COLOR[VIEW_KEY[seatView(s).view]] || VIEW_COLOR.good));
+    const mix = this.tierMix ?? 0;
     seats.forEach((s, i) => {
       const state = this.seatState(s, i);
-      const key = state + (this.tint ? '+t' : '');
+      const key = state + mix.toFixed(2);
       if (this.seatLook[i] === key) return;
       this.seatLook[i] = key;
       const [back, seat] = this.fabric[i];
-      if (state === 'selected') { a.copy(gold); b.copy(gold2); }
-      else if (this.tint) {
-        a.set(ZONE_TINT[s.zone] || '#d9773f');
-        b.copy(a).multiplyScalar(0.85);
-        if (state === 'taken') { a.lerp(grey, 0.85); b.lerp(grey, 0.85); }
-        if (state === 'hover') { a.multiplyScalar(1.5); b.multiplyScalar(1.5); }
-      } else if (state === 'taken') { a.copy(back).lerp(grey, 0.85).multiplyScalar(0.5); b.copy(seat).lerp(grey, 0.85).multiplyScalar(0.5); }
-      else if (state === 'hover') { a.copy(back).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(1.4); b.copy(seat).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(1.4); }
-      else { a.copy(back); b.copy(seat); }
+      tier.copy(this.tierCols[i]);
+      a.copy(back).lerp(tier, mix);
+      b.copy(seat).lerp(tier.multiplyScalar(0.82), mix);
+      if (state === 'selected') { a.copy(yours); b.copy(yours2); }
+      else if (state === 'taken') { a.lerp(grey, 0.85).multiplyScalar(0.5); b.lerp(grey, 0.85).multiplyScalar(0.5); }
+      else if (state === 'hover') { a.lerp(white, 0.35).multiplyScalar(1.4); b.lerp(white, 0.35).multiplyScalar(1.4); }
       this.shell.setColorAt(i, a);
       this.cushion.setColorAt(i, b);
     });
