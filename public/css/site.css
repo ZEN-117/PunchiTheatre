@@ -1191,3 +1191,11 @@ body.ready .ld-center { transform: translateY(40px); opacity: 0; transition: tra
 .badge.excellent { color: #ee8a2c; background: rgba(217, 119, 28, 0.16); border-color: rgba(217, 119, 28, 0.4); }
 .badge.good { color: #7ea9e0; background: rgba(58, 111, 196, 0.16); border-color: rgba(58, 111, 196, 0.4); }
 .badge.side { color: var(--muted); background: var(--line-2); border-color: var(--line-2); }
+
+/* phones: the colour key sits as a compact two-column strip just above the seats bar */
+@media (max-width: 900px) {
+  .legend { display: grid; top: auto; bottom: 112px; left: var(--gutter); right: var(--gutter); max-width: none; padding: 10px 14px; gap: 8px; font-size: 11.5px; }
+  .legend-zones { grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+  .legend-zones b { margin-right: auto; }
+  .legend-zones em, .legend-states { display: none; }
+}
