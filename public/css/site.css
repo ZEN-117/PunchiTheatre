@@ -1162,3 +1162,9 @@ body.ready .ld-center { transform: translateY(40px); opacity: 0; transition: tra
   .chapter::before, .chapter.right::before { background: linear-gradient(0deg, rgba(11, 9, 8, 0.92) 10%, rgba(11, 9, 8, 0.4) 70%, rgba(11, 9, 8, 0.15)); }
   .chapter { align-items: flex-end; padding-bottom: 12vh; }
 }
+/* keep the uppercase nav on one line on mid-size screens */
+.nav-links a { white-space: nowrap; }
+@media (max-width: 1100px) { .nav-links { gap: 2px; } .nav-links a { padding: 10px 8px; letter-spacing: 0.12em; } }
+/* .ev-row > span (display:block) outranks these, so restate them with matching weight */
+.ev-row > .ev-go { display: grid; }
+@media (max-width: 1100px) { .ev-row > .ev-img { display: none; } }
