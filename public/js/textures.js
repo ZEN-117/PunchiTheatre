@@ -80,13 +80,76 @@ export function concreteTexture() {
 }
 
 // Pale grey concrete screed of the stalls floor and the stair treads
+// The stalls floor: an old cement screed, as in the photos. Cloudy grey with fine aggregate, a slab joint,
+// hairline cracks, scuffs and a few stains. Tiles seamlessly (periodic noise); one tile covers 3 m.
+function pnoise(x, y, P) { // value noise that repeats every P cells
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+  const h = (i, j) => { const v = Math.sin((((i % P) + P) % P) * 127.1 + (((j % P) + P) % P) * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+function pfbm(u, v, P, oct) {
+  let s = 0, amp = 0.5, f = 1;
+  for (let o = 0; o < oct; o++) { s += amp * pnoise(u * P * f, v * P * f, P * f); amp *= 0.5; f *= 2; }
+  return s;
+}
 export function floorTexture() {
-  const [c, g] = canvas(512);
-  g.fillStyle = '#8f8b84';
-  g.fillRect(0, 0, 512, 512);
-  speckle(g, 512, 512, 3000, 9, ['#a19c94', '#7d7973', '#96918a', '#6f6b66'], 0.3, 11);
-  speckle(g, 512, 512, 300, 26, ['#6a665f', '#a8a39a'], 0.08, 12);
-  return tex(c);
+  const S = 1024;
+  const [c, g] = canvas(S);
+  const img = g.createImageData(S, S);
+  const R = rng(31);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const u = x / S, v = y / S;
+      const cloud = pfbm(u, v, 4, 4); // broad mottling
+      const fine = pfbm(u, v, 64, 2); // aggregate
+      const wear = pfbm(u + 0.3, v, 3, 3); // polished paths and dull patches
+      let k = 0.78 + (cloud - 0.5) * 0.32 + (fine - 0.5) * 0.12 + (R() - 0.5) * 0.06;
+      k += Math.max(0, wear - 0.55) * 0.35;
+      const i = (y * S + x) * 4;
+      img.data[i] = 168 * k + 6 * (cloud - 0.5) * 10; // a hint of warm/cool variation
+      img.data[i + 1] = 165 * k;
+      img.data[i + 2] = 158 * k - 4 * (cloud - 0.5) * 10;
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  // grains of stone in the screed
+  speckle(g, S, S, 9000, 1.6, ['#d6d2ca', '#5d5a55', '#8c8780'], 0.35, 32);
+  // stains: soft dark blotches
+  for (let n = 0; n < 7; n++) {
+    const x = R() * S, y = R() * S, r = 40 + R() * 120;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(40,36,30,0.16)');
+    gr.addColorStop(1, 'rgba(40,36,30,0)');
+    for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { g.save(); g.translate(dx, dy); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
+  }
+  // scuffs: short pale and dark strokes from chair legs and shoes
+  g.lineCap = 'round';
+  for (let n = 0; n < 260; n++) {
+    const x = R() * S, y = R() * S, a = R() * Math.PI, l = 6 + R() * 26;
+    g.strokeStyle = R() < 0.5 ? 'rgba(235,230,220,0.10)' : 'rgba(30,28,25,0.12)';
+    g.lineWidth = 0.8 + R() * 1.6;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  // hairline cracks wandering across the slab
+  for (let n = 0; n < 5; n++) {
+    let x = R() * S, y = R() * S, a = R() * Math.PI * 2;
+    g.strokeStyle = 'rgba(28,26,23,0.5)';
+    g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 40 + R() * 60; k++) { a += (R() - 0.5) * 0.7; x += Math.cos(a) * 5; y += Math.sin(a) * 5; g.lineTo(x, y); }
+    g.stroke();
+  }
+  // a slab joint across the middle of the tile (every 3 m), slightly wobbly, with a pale chipped edge
+  for (const [w, col] of [[3, 'rgba(32,30,27,0.75)'], [1, 'rgba(220,215,205,0.25)']]) {
+    g.strokeStyle = col; g.lineWidth = w;
+    g.beginPath();
+    for (let x = 0; x <= S; x += 16) g.lineTo(x, S / 2 + (w === 1 ? 2.5 : 0) + Math.sin(x * 0.05) * 0.8);
+    g.stroke();
+  }
+  return tex(c, { aniso: 8 });
 }
 
 // Vertical timber panelling behind the balcony

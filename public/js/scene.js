@@ -195,6 +195,20 @@ function chairParts() {
   return { shell: back, cushion, frame: clean(frame), arms: clean(arms) };
 }
 
+// World-space UVs (S metres per texture tile) on a box or plane at offset o, so the floor texture keeps one
+// scale on every tier, riser and slab instead of stretching across each 14 m step
+function floorUV(geo, o = [0, 0, 0], S = 3) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + o[0], y = p.getY(i) + o[1], z = p.getZ(i) + o[2];
+    if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, x / S, z / S);
+    else if (Math.abs(n.getZ(i)) > 0.5) uv.setXY(i, x / S, y / S);
+    else uv.setXY(i, z / S, y / S);
+  }
+  uv.needsUpdate = true;
+  return geo;
+}
+
 // A lumpy hand-plastered wall: a subdivided plane pushed in and out by noise, shaded darker at the foot
 function clayWall(w, h, { seed = 1, amp = 0.09, uvScale = 2.6, grime = true } = {}) {
   const sx = Math.max(8, Math.round(w * 3)), sy = Math.max(4, Math.round(h * 3));
@@ -328,7 +342,7 @@ export class Venue {
     const apron = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1.2, 1.2], strength: 2, rough: 0.85 });
     const stoneFlat = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1 / 2.2, 1 / 2.2], strength: 3, rough: 0.85, vary: 0.4 });
     const concrete = T.canvasPBR(T.concreteTexture(), { strength: 1.4, rough: 0.92, vary: 0.2 });
-    const floor = T.canvasPBR(T.floorTexture(), { strength: 0.9, rough: 0.78, vary: 0.25 });
+    const floor = T.canvasPBR(T.floorTexture(), { strength: 1.6, blur: 0.4, rough: 0.72, vary: 0.35 });
     const timber = T.canvasPBR(T.timberTexture(), { strength: 2.2, blur: 0.5, rough: 0.55, vary: 0.3 });
     for (const t of [clay, stone, planks, concrete, floor, timber, stoneFlat, apron]) for (const k of ['map', 'normalMap', 'roughnessMap']) t[k].anisotropy = 8;
     const velvet = (hex) => shared(new THREE.MeshPhysicalMaterial({ map: T.velvetTexture(hex), color: '#ffffff', roughness: 0.95, sheen: 1, sheenRoughness: 0.42, sheenColor: new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.12), side: THREE.DoubleSide }));
@@ -338,8 +352,8 @@ export class Venue {
       stone: std({ ...stone, color: '#d8d8d8' }),
       stoneFlat: std({ ...stoneFlat, color: '#8f8d8a' }),
       concrete: std({ ...concrete, color: '#8c867e' }),
-      floor: std({ ...floor, color: '#a3a19c' }),
-      riser: std({ color: '#4e4a44', roughness: 0.95 }),
+      floor: std({ ...floor, color: '#c9c5bd' }),
+      riser: std({ ...floor, color: '#7d7973' }), // the step faces: the same screed, in shadow
       stageTop: std({ ...planks, color: '#d9c7b2', normalScale: new THREE.Vector2(1.2, 1.2) }),
       apron: std({ ...apron, color: '#7a5a42' }),
       timber: std({ ...timber, color: '#e2b98f' }),
@@ -438,9 +452,9 @@ export class Venue {
     const M = this.mat;
 
     // stalls floor
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALL_X * 2, BACK_Z - PROS_Z + 0.2).rotateX(-Math.PI / 2), M.floor);
-    floor.position.set(0, 0, (BACK_Z + PROS_Z) / 2);
-    this.tile(floor.material, HALL_X / 1.5, (BACK_Z - PROS_Z) / 3);
+    const floorZ = (BACK_Z + PROS_Z) / 2;
+    const floor = new THREE.Mesh(floorUV(new THREE.PlaneGeometry(HALL_X * 2, BACK_Z - PROS_Z + 0.2).rotateX(-Math.PI / 2), [0, 0, floorZ]), M.floor);
+    floor.position.set(0, 0, floorZ);
     floor.receiveShadow = true;
     w.add(floor);
 
@@ -460,7 +474,7 @@ export class Venue {
         const u = (fp.getX(i) + arc / 2) / arc;
         const phi = (side > 0 ? 1 - u : u) * (Math.PI / 2); // 0 on the side wall … π/2 on the proscenium (wound to face the room)
         const r = CORNER_R - fp.getZ(i); // lumps push into the room
-        fp.setXYZ(i, cx + side * Math.cos(phi) * r, fp.getY(i), cz - Math.sin(phi) * r);
+        fp.setXYZ(i, cx + side * Math.cos(phi) * r, fp.getY(i) + CEIL / 2, cz - Math.sin(phi) * r);
       }
       fg.computeVertexNormals();
       w.add(new THREE.Mesh(fg, M.clay));
@@ -482,6 +496,7 @@ export class Venue {
       pillar.position.set(side * (HALL_X - 0.1), CEIL / 2, 2.4);
       pillar.castShadow = pillar.receiveShadow = true;
       w.add(pillar);
+      (this.pillars ??= []).push(pillar);
       // wall lamps: small brass boxes with a warm bulb and photographic glare
       this.lampAt(side * (HALL_X - 0.22), 2.3, 0.6, 0.9); // one wall lamp each side, near the stage
     }
@@ -804,7 +819,7 @@ export class Venue {
       if (r.y < 0.01) return;
       const z0 = k === 0 ? r.z - ROW_GAP / 2 : (rows[k - 1].z + r.z) / 2;
       const z1 = k === rows.length - 1 ? BACK_Z : (r.z + rows[k + 1].z) / 2;
-      const tier = new THREE.Mesh(new THREE.BoxGeometry(HALL_X * 2 - 0.02, r.y, z1 - z0), mats);
+      const tier = new THREE.Mesh(floorUV(new THREE.BoxGeometry(HALL_X * 2 - 0.02, r.y, z1 - z0), [0, r.y / 2, (z0 + z1) / 2]), mats);
       tier.position.set(0, r.y / 2, (z0 + z1) / 2);
       tier.receiveShadow = true;
       this.world.add(tier);
@@ -839,7 +854,7 @@ export class Venue {
     rows.forEach((r, k) => {
       const z0 = k === 0 ? front : (rows[k - 1].z + r.z) / 2;
       const z1 = k === rows.length - 1 ? BACK_Z : (r.z + rows[k + 1].z) / 2;
-      const t = new THREE.Mesh(new THREE.BoxGeometry(HALL_X * 2 - 0.02, 0.34, z1 - z0), mats);
+      const t = new THREE.Mesh(floorUV(new THREE.BoxGeometry(HALL_X * 2 - 0.02, 0.34, z1 - z0), [0, r.y - 0.17, (z0 + z1) / 2]), mats);
       t.position.set(0, r.y - 0.17, (z0 + z1) / 2);
       t.receiveShadow = true;
       g.add(t);
@@ -1486,6 +1501,9 @@ export class Venue {
     }
 
     // idle seat map: nothing to draw unless something changed (saves battery)
+    // a pillar is solid, so unlike its (one-sided) wall it would still stand when the map is orbited round
+    // from outside that wall: hide it whenever the camera is beyond its wall
+    if (this.pillars) for (const p of this.pillars) p.visible = Math.sign(p.position.x) * cam.position.x < HALL_X - 0.3;
     if (!moved && !this.dirty && (this.mode === 'top' || still)) return;
     this.dirty = false;
 
