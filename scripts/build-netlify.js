@@ -1,11 +1,12 @@
-// Builds the static half of the site for Netlify into dist/: the public pages and images, the browser libraries
-// the pages load from /vendor (three.js, Lenis, jsQR), the site address filled in, and Netlify's _headers
+// Builds the static half of the site for Netlify into dist/: the public pages and images, the site's scripts
+// bundled and minified, the browser libraries other pages load from /vendor (three.js, Lenis, jsQR), the site address filled in, and Netlify's _headers
 // (the same security headers the Node server sends) and _redirects (API and uploads → the Netlify Function).
 // Run by Netlify (see netlify.toml), or locally with `npm run build:netlify`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inlineScriptHashes } from '../lib/security.js';
+import { build } from 'esbuild';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -20,6 +21,24 @@ copy('node_modules/three/build/three.module.min.js', 'vendor/three/build/three.m
 for (const dir of ['controls', 'utils', 'geometries', 'postprocessing', 'shaders', 'math', 'environments']) copy(`node_modules/three/examples/jsm/${dir}`, `vendor/three/examples/jsm/${dir}`);
 copy('node_modules/lenis/dist', 'vendor/lenis');
 copy('node_modules/jsqr/dist', 'vendor/jsqr');
+
+// the site's own scripts as one minified bundle: app.js and everything it imports (Lenis, and only the parts of
+// three.js the hall uses, tree-shaken). The 3D hall stays a separate chunk loaded after first paint, as before.
+// Chunk names carry a content hash, so they can be cached for a year. (The unbundled files stay alongside for
+// the admin and door-scanner pages, which import some of them directly.)
+await build({
+  entryPoints: [path.join(ROOT, 'public/js/app.js')],
+  bundle: true,
+  splitting: true,
+  format: 'esm',
+  minify: true,
+  target: 'es2020',
+  outdir: path.join(DIST, 'js'),
+  entryNames: '[name]',
+  chunkNames: 'chunks/[name]-[hash]',
+  legalComments: 'none',
+  logLevel: 'warning',
+});
 
 // the site address in canonical links and link previews
 for (const f of ['index.html', 'terms.html', 'privacy.html', 'cookies.html']) {
@@ -62,6 +81,7 @@ fs.writeFileSync(path.join(DIST, '_headers'), [
   '/scan.html', '  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()', '',
   '/vendor/*', '  Cache-Control: public, max-age=2592000, immutable', '',
   '/img/*', '  Cache-Control: public, max-age=2592000', '',
+  '/js/chunks/*', '  Cache-Control: public, max-age=31536000, immutable', '',
   '/admin/*', '  X-Robots-Tag: noindex', '',
 ].join('\n'));
 
