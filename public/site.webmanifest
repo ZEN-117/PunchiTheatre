@@ -4,8 +4,8 @@
   "description": "What's on, tickets and venue hire at the Namel Malini Punchi Theatre, Borella, Colombo.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#120d0a",
-  "theme_color": "#120d0a",
+  "background_color": "#0b0908",
+  "theme_color": "#0b0908",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }

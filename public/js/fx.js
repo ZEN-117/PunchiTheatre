@@ -40,7 +40,7 @@ export function splitWords(el) {
 let io;
 export function reveal(root = document) {
   if (calm) {
-    $$('[data-split], .rv, .walk-step, .stage-wave', root).forEach((el) => el.classList.add('in'));
+    $$('[data-split], .rv, .walk-step, .stage-wave, .reveal', root).forEach((el) => el.classList.add('in'));
     return;
   }
   io ??= new IntersectionObserver((entries) => {
@@ -52,7 +52,7 @@ export function reveal(root = document) {
     }
   }, { rootMargin: '0px 0px -12% 0px', threshold: 0.12 });
   $$('[data-split]', root).forEach((el) => { splitWords(el); io.observe(el); });
-  $$('.rv, .walk-step, .stage-wave, [data-count]', root).forEach((el, i) => {
+  $$('.rv, .walk-step, .stage-wave, .reveal, [data-count]', root).forEach((el, i) => {
     if (el.classList.contains('rv')) el.style.setProperty('--d', `${(i % 4) * 0.08}s`);
     io.observe(el);
   });
@@ -202,4 +202,156 @@ export function wipe(swap) {
   w.classList.add('go');
   setTimeout(swap, 420);
   setTimeout(() => w.classList.remove('go'), 950);
+}
+
+// ---------------------------------------------------------------- the scroll story (home page)
+// One rAF loop reads the scroll position once and drives everything that moves with it:
+//  · [data-cam] chapters blend the 3D camera between viewpoints (balcony → aisle → a seat → the stage)
+//  · [data-speed] layers drift at their own pace (parallax), [data-drift] type slides sideways
+//  · .pin sections hold still while their rail of playbills slides horizontally
+//  · .sec-clay's plaster background moves slower than the page
+//  · the chapter index on the right follows along
+const wide = matchMedia('(min-width: 901px)');
+let storyVenue = () => null;
+let pins = [];
+
+export function layoutPins(root = document) {
+  pins = $$('.pin', root).map((sec) => {
+    const rail = $('.rail', sec);
+    const bar = $('.pin-progress i', sec);
+    if (!wide.matches || calm || !rail) {
+      sec.style.height = '';
+      if (rail) rail.style.transform = '';
+      return null;
+    }
+    const travel = Math.max(0, rail.scrollWidth - innerWidth + 40);
+    sec.style.height = `${innerHeight + travel}px`;
+    return { sec, rail, bar, travel };
+  }).filter(Boolean);
+}
+
+export function buildChapters(view) {
+  const nav = $('#chapters');
+  if (!nav) return;
+  const secs = $$('[data-chapter]', view);
+  nav.innerHTML = secs.map((s, i) => `<a href="#" data-ch="${i}"><span>${esc(s.dataset.chapter)}</span><i></i></a>`).join('');
+  nav.onclick = (e) => {
+    const a = e.target.closest('[data-ch]');
+    if (!a) return;
+    e.preventDefault();
+    scrollToEl(secs[Number(a.dataset.ch)], 0);
+  };
+}
+
+function storyFrame() {
+  const view = $('.view-home:not([hidden])');
+  const vc = innerHeight / 2;
+  if (view) {
+    // camera chapters
+    const cams = $$('[data-cam]', view).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { name: el.dataset.cam, c: r.top + r.height / 2 };
+    });
+    const v = storyVenue();
+    if (v && cams.length) {
+      let a = cams[0], b = cams[0], t = 0;
+      if (vc >= cams[cams.length - 1].c) a = b = cams[cams.length - 1];
+      else if (vc > cams[0].c) {
+        for (let i = 0; i < cams.length - 1; i++) {
+          if (vc >= cams[i].c && vc <= cams[i + 1].c) {
+            a = cams[i]; b = cams[i + 1];
+            t = (vc - a.c) / (b.c - a.c);
+            break;
+          }
+        }
+      }
+      v.setStory(a.name, b.name, t);
+    }
+    // chapter index
+    const secs = $$('[data-chapter]', view);
+    let on = 0;
+    secs.forEach((s, i) => { if (s.getBoundingClientRect().top < vc) on = i; });
+    $$('#chapters a').forEach((a, i) => a.classList.toggle('on', i === on));
+  }
+  if (calm) return;
+  const active = $('.view:not([hidden])');
+  if (!active) return;
+  for (const el of $$('[data-speed]', active)) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < -200 || r.top > innerHeight + 200) continue;
+    el.style.transform = `translate3d(0, ${((r.top + r.height / 2 - vc) * Number(el.dataset.speed)).toFixed(1)}px, 0)`;
+  }
+  for (const el of $$('[data-drift]', active)) {
+    const r = el.parentElement.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    el.style.transform = `translate3d(${((r.top - innerHeight) * Number(el.dataset.drift)).toFixed(1)}px, 0, 0)`;
+  }
+  for (const el of $$('.sec-clay', active)) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    el.style.setProperty('--bgy', `${(r.top * -0.18).toFixed(1)}px`);
+  }
+  for (const p of pins) {
+    if (!p.sec.isConnected || p.sec.closest('[hidden]')) continue;
+    const r = p.sec.getBoundingClientRect();
+    const k = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+    p.rail.style.transform = `translate3d(${(-k * p.travel).toFixed(1)}px, 0, 0)`;
+    p.bar?.style.setProperty('--p', k.toFixed(4));
+  }
+}
+
+export function initStory(getVenue) {
+  storyVenue = getVenue;
+  let queued = false;
+  const kick = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; storyFrame(); });
+  };
+  window.addEventListener('scroll', kick, { passive: true });
+  window.addEventListener('resize', () => { layoutPins(); kick(); });
+  kick();
+  return kick;
+}
+
+// ---------------------------------------------------------------- cursor: a dot and a ring that grows with a label
+export function initCursor() {
+  if (!finePointer || calm) return;
+  const cur = $('#cursor');
+  if (!cur) return;
+  document.body.classList.add('has-cursor');
+  const ring = $('.c-ring', cur), dot = $('.c-dot', cur), label = $('b', ring);
+  let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y;
+  window.addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; }, { passive: true });
+  document.addEventListener('pointerover', (e) => {
+    const big = e.target.closest?.('[data-cursor], .bill');
+    const link = !big && e.target.closest?.('a, button, [role=button], input, select, textarea, label');
+    cur.classList.toggle('big', !!big);
+    cur.classList.toggle('link', !!link);
+    label.textContent = big ? (big.dataset.cursor || 'View') : '';
+  });
+  const loop = () => {
+    rx += (x - rx) * 0.18;
+    ry += (y - ry) * 0.18;
+    dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------- "Find your view": a tiny seat plan where seats light up
+export function initFindView() {
+  const g = $('#fvGrid');
+  if (!g || g.childElementCount) return;
+  g.innerHTML = '<i></i>'.repeat(27);
+  const cells = $$('i', g);
+  const light = () => {
+    cells.forEach((c) => c.classList.remove('on'));
+    const pick = new Set();
+    while (pick.size < 2) pick.add(9 + Math.floor(Math.random() * 18));
+    pick.forEach((i) => cells[i].classList.add('on'));
+  };
+  light();
+  if (!calm) setInterval(light, 1800);
 }

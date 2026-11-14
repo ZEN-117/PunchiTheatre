@@ -1,7 +1,7 @@
 // Punchi Theatre: router, the 3D hall's role on each page, the ticket flow (seats → details → payment → done),
 // My bookings with seat tickets, accounts, and the "house lights" theme switch.
 import { $, $$, esc, ic, state, store, api, money, fmt, fmtTime, fmtWhen, fmtShow, dateTile, toast, go, calm, finePointer, payOnline, uploadReceipt, shrinkImage, STATUS_TEXT } from './core.js';
-import { initScroll, initPointer, initScrollFx, reveal, prepHero, scrollTop, scrollToEl, lockScroll, wipe } from './fx.js';
+import { initScroll, initPointer, initScrollFx, reveal, prepHero, scrollTop, scrollToEl, lockScroll, wipe, initStory, initCursor, initFindView, layoutPins, buildChapters } from './fx.js';
 import { renderHome, renderEvents, renderEvent, renderTheatre, bindContacts } from './pages.js';
 import { renderHire, renderHireStatus, renderHireList, trackHire } from './hire.js';
 import { SeatPlan } from './minimap.js';
@@ -119,7 +119,7 @@ function stageFor(view) {
 let heroIO;
 function watchHero(view) {
   heroIO?.disconnect();
-  const sel = view === 'home' ? '.view-home .hero, .view-home .sec-seatview' : view === 'hire' ? '.view-hire .hero' : view === 'theatre' ? '.view-theatre .hero' : null;
+  const sel = view === 'home' ? '.view-home [data-cam]' : view === 'hire' ? '.view-hire .hero' : view === 'theatre' ? '.view-theatre .hero' : null;
   if (!sel || !venue) return;
   const seen = new Set();
   heroIO = new IntersectionObserver((entries) => {
@@ -213,6 +213,9 @@ const ENTER = {
     venue?.openCurtain(true);
     if (state.booking && state.booking.status !== 'awaiting_payment') { state.booking = null; saveFlow(); }
     renderHome();
+    initFindView();
+    buildChapters($('.view-home'));
+    requestAnimationFrame(() => { layoutPins($('.view-home')); storyKick?.(); });
   },
   events() { renderEvents(); },
   event(id) { renderEvent(id); },
@@ -1205,6 +1208,7 @@ if (!store.get('pt.cookies', false)) {
   $('#cookieOk').addEventListener('click', () => { store.set('pt.cookies', true); $('#cookieNote').hidden = true; });
 }
 
+let storyKick = null;
 // ---------------------------------------------------------------- boot
 // loader progress: the bar and the number follow the real steps (config, account, page, 3D hall)
 const bootStart = performance.now();
@@ -1229,6 +1233,8 @@ async function boot() {
   initScroll();
   initPointer();
   initScrollFx();
+  initCursor();
+  storyKick = initStory(() => venue);
   try {
     state.config = await api('/api/config');
     setLoad(0.4);

@@ -1,12 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#120d0a"/>
-  <g transform="translate(32 32)">
-    <path d="M0 0 L0 -23 A23 23 0 0 1 23 0 Z" fill="#2bb3a3"/>
-    <path d="M0 0 L23 0 A23 23 0 0 1 0 23 Z" fill="#b8173f"/>
-    <path d="M0 0 L0 23 A23 23 0 0 1 -23 0 Z" fill="#f0c14b"/>
-    <path d="M0 0 L-23 0 A23 23 0 0 1 0 -23 Z" fill="#3d5bd8"/>
-    <circle r="23" fill="none" stroke="#f4ead8" stroke-width="3.5"/>
-    <path d="M0 -23V23M-23 0H23" stroke="#f4ead8" stroke-width="3"/>
-    <circle r="6" fill="#f4ead8"/>
-  </g>
+  <rect width="64" height="64" rx="14" fill="#0b0908"/>
+  <text x="11" y="48" font-family="'Segoe UI Black','Arial Black','Inter Tight',Arial,sans-serif" font-weight="900" font-size="46" fill="#efe6d6">P</text>
+  <circle cx="46" cy="44" r="4.8" fill="#d8322b"/>
 </svg>

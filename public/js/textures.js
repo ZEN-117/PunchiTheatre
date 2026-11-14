@@ -247,3 +247,128 @@ export function exitTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+// ---------------------------------------------------------------- PBR maps (normal + roughness)
+// A height field (0..1 per pixel) becomes a tangent-space normal map (Sobel), so light from the lamps rakes across
+// the clay, stone and boards and shows their relief, instead of lighting a flat picture of it.
+export function normalFromHeight(h, w, hgt, strength = 2) {
+  const [c, g] = canvas(w, hgt);
+  const img = g.createImageData(w, hgt);
+  const at = (x, y) => h[((y + hgt) % hgt) * w + ((x + w) % w)];
+  for (let y = 0; y < hgt; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+      const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+      let nx = -dx * strength, ny = -dy * strength, nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      const i = (y * w + x) * 4;
+      img.data[i] = ((nx / l) * 0.5 + 0.5) * 255;
+      img.data[i + 1] = ((-ny / l) * 0.5 + 0.5) * 255;
+      img.data[i + 2] = ((nz / l) * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+// roughness map: base ± the height (raised bits worn smoother, hollows rougher)
+function roughFromHeight(h, w, hgt, base, vary) {
+  const [c, g] = canvas(w, hgt);
+  const img = g.createImageData(w, hgt);
+  for (let i = 0; i < w * hgt; i++) {
+    const v = Math.max(0, Math.min(1, base + (0.5 - h[i]) * vary)) * 255;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function lumaHeight(image, w, hgt, blur = 0) {
+  const [c, g] = canvas(w, hgt);
+  if (blur) g.filter = `blur(${blur}px)`;
+  g.drawImage(image, 0, 0, w, hgt);
+  const d = g.getImageData(0, 0, w, hgt).data;
+  const h = new Float32Array(w * hgt);
+  for (let i = 0; i < w * hgt; i++) h[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+  return h;
+}
+const dataTex = (c, repeat, srgb = false) => tex(c, { repeat, srgb });
+
+// Hand-plastered clay: soft lumps, trowel marks and a network of fine drying cracks (Voronoi cell edges).
+// Returns height (Float32Array) for a tileable S×S patch.
+function clayHeight(S = 512, seed = 3) {
+  const h = new Float32Array(S * S);
+  const R = rng(seed);
+  const cells = 7, pts = [];
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) pts.push([(i + R()) / cells, (j + R()) / cells]);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const u = x / S, v = y / S;
+      // tileable fbm lumps
+      const lump = fbm(u * 6 + 11, v * 6 + 3, 4) * 0.6 + T2(u, v) * 0.4;
+      // Voronoi: distance to the nearest cell edge (wrapping), for cracks
+      let d1 = 9, d2 = 9;
+      for (const [px, py] of pts) {
+        let dx = Math.abs(u - px), dy = Math.abs(v - py);
+        dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy);
+        const d = dx * dx + dy * dy;
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+      }
+      const edge = Math.sqrt(d2) - Math.sqrt(d1);
+      const crack = Math.min(1, edge / 0.012);
+      h[y * S + x] = lump * 0.75 + (crack * crack) * 0.25 - (1 - crack) * 0.35;
+    }
+  }
+  return h;
+}
+function T2(u, v) { return fbm(u * 22 + 5, v * 22 + 9, 3); }
+
+// The clay walls: colour from the photo of the real wall, relief and cracks from clayHeight.
+export function clayPBR(url, onLoad) {
+  const S = 512;
+  const h = clayHeight(S);
+  const normalMap = dataTex(normalFromHeight(h, S, S, 3.2), [1, 1]);
+  const roughnessMap = dataTex(roughFromHeight(h, S, S, 0.86, 0.3), [1, 1]);
+  const [c, g] = canvas(S);
+  const map = tex(c);
+  const im = new Image();
+  im.onload = () => {
+    g.drawImage(im, 0, 0, S, S);
+    // darken the cracks and hollows in the colour too
+    const d = g.getImageData(0, 0, S, S);
+    for (let i = 0; i < S * S; i++) {
+      const k = 0.62 + Math.max(0, Math.min(1, h[i] + 0.25)) * 0.48;
+      d.data[i * 4] *= k; d.data[i * 4 + 1] *= k; d.data[i * 4 + 2] *= k;
+    }
+    g.putImageData(d, 0, 0);
+    map.needsUpdate = true;
+    onLoad?.();
+  };
+  im.src = url;
+  return { map, normalMap, roughnessMap };
+}
+
+// Stone, planks, concrete: relief from the picture's own light and dark (or a given drawing), plus roughness.
+export function photoPBR(url, { repeat = [1, 1], strength = 2, blur = 1, rough = 0.8, vary = 0.3, onLoad } = {}) {
+  const S = 512;
+  const map = photoTexture(url, { repeat });
+  const normalMap = dataTex(canvas(4)[0], repeat);
+  const roughnessMap = dataTex(canvas(4)[0], repeat);
+  const im = new Image();
+  im.onload = () => {
+    const h = lumaHeight(im, S, S, blur);
+    normalMap.image = normalFromHeight(h, S, S, strength);
+    roughnessMap.image = roughFromHeight(h, S, S, rough, vary);
+    normalMap.needsUpdate = roughnessMap.needsUpdate = true;
+    onLoad?.();
+  };
+  im.src = url;
+  return { map, normalMap, roughnessMap };
+}
+// the same for a texture drawn on a canvas here
+export function canvasPBR(texture, { strength = 2, blur = 1, rough = 0.8, vary = 0.3 } = {}) {
+  const S = 512;
+  const h = lumaHeight(texture.image, S, S, blur);
+  const repeat = [texture.repeat.x, texture.repeat.y];
+  return { map: texture, normalMap: dataTex(normalFromHeight(h, S, S, strength), repeat), roughnessMap: dataTex(roughFromHeight(h, S, S, rough, vary), repeat) };
+}

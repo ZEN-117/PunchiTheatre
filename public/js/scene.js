@@ -15,6 +15,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ROW_GAP } from '../shared/layout.js';
 import { STAGE_LIP, STAGE_H, STAGE_FOCUS_Z, STAGE_HALF, PROS_Z, stageLipZ, seatYaw, seatView, VIEW_KEY } from '../shared/stage.js';
 import * as T from './textures.js';
@@ -33,6 +36,24 @@ const EYE = 1.15; // seated eye height above the seat's floor
 const UP = new THREE.Vector3(0, 1, 0);
 const L_LABELS = 2; // map-only extras (row letters, captions, seat beams)
 const BAL_DROP = -1.7; // the seat map lowers the balcony too, so its front never hides row H
+
+const FinishShader = {
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vignette: { value: 0.42 }, grain: { value: 0.045 }, fringe: { value: 0.0016 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vignette, grain, fringe; varying vec2 vUv;
+    float rand(vec2 c){ return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec2 d = vUv - 0.5;
+      float r2 = dot(d, d);
+      vec3 col;
+      col.r = texture2D(tDiffuse, vUv + d * fringe * r2 * 8.0).r;
+      col.g = texture2D(tDiffuse, vUv).g;
+      col.b = texture2D(tDiffuse, vUv - d * fringe * r2 * 8.0).b;
+      col *= mix(1.0, smoothstep(0.85, 0.15, r2 * 2.2), vignette);
+      col += (rand(vUv * 1000.0 + time) - 0.5) * grain;
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -172,11 +193,15 @@ export class Venue {
     this.clock = new THREE.Clock();
 
     this.renderer = new THREE.WebGLRenderer({ canvas: main, antialias: true, powerPreference: 'high-performance' });
+    // filmic response: soft highlight roll-off on the lamps and the white cyc, rich fabric colours
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
-    // Quality: 2 = bloom + full resolution, 1 = no bloom (phones, slow frames), 0 = still pictures (no GPU)
+    this.renderer.toneMappingExposure = 1.0;
+    // Quality: 2 = shadows, ambient occlusion, bloom and film finish at full resolution; 1 = none of those
+    // (phones, slow frames); 0 = still pictures (no GPU)
     const phoneish = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
     this.quality = isSoftwareGL(this.renderer) ? 0 : phoneish ? 1 : 2;
+    this.renderer.shadowMap.enabled = this.quality === 2;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.perf = { avgGap: 16, frames: 0, last: 0 };
 
     this.scene = new THREE.Scene();
@@ -185,6 +210,11 @@ export class Venue {
     this.scene.fog = this.fog;
     this.camera = new THREE.PerspectiveCamera(44, 1, 0.05, 120);
     this.raycaster = new THREE.Raycaster();
+    // soft image-based light: the room's surfaces pick up gentle reflections and bounce instead of going flat
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.05;
+    pmrem.dispose();
 
     this.buildMaterials(onReady);
     this.buildLights();
@@ -206,11 +236,21 @@ export class Venue {
       this.dirty = true;
     });
 
+    // render → ambient occlusion (chairs sit in their own soft shadow, corners darken) → bloom on the lamps →
+    // tone mapping → film finish (vignette, grain, faint lens fringing)
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.gtao = new GTAOPass(this.scene, this.camera, 512, 512);
+    this.gtao.blendIntensity = 0.9;
+    this.gtao.updateGtaoMaterial({ radius: 0.3, distanceExponent: 1.5, thickness: 0.6, scale: 1, samples: 12 });
+    this.gtao.blendIntensity = 0.75;
+    this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+    this.composer.addPass(this.gtao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.45, 0.93);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.finish = new ShaderPass(FinishShader);
+    this.composer.addPass(this.finish);
     this.applyQuality();
 
     this.setTheme('dark');
@@ -223,36 +263,43 @@ export class Venue {
   }
 
   // ---------------------------------------------------------------- materials
+  // Physically based materials: every surface gets a normal map (relief that catches the lamps' raking light)
+  // and a roughness map, and reflects the room through a soft environment light.
   buildMaterials(onReady) {
     let pending = 3;
     const loaded = () => { this.dirty = true; if (--pending === 0) onReady?.(); };
     const shared = (m) => ((m.userData.shared = true), m);
-    const clay = T.photoTexture('/img/punchi/tex/clay.webp', { onLoad: loaded });
-    const stone = T.photoTexture('/img/punchi/tex/stone.webp', { onLoad: loaded });
-    const planks = T.photoTexture('/img/punchi/tex/planks.webp', { onLoad: loaded });
-    planks.repeat.set(1 / 3.2, 1 / 3.2);
-    stone.repeat.set(1 / 2.2, 1 / 2.2);
-    const lambert = (o) => shared(new THREE.MeshLambertMaterial(o));
-    this.tex = { clay, stone, planks, glare: T.glareTexture(), pool: T.radialTexture('rgba(255,255,255,0.9)', 'rgba(255,255,255,0)'), shadow: T.radialTexture('rgba(0,0,0,0.55)', 'rgba(0,0,0,0)') };
+    const std = (o) => shared(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o }));
+    const clay = T.clayPBR('/img/punchi/tex/clay.webp', loaded);
+    const stone = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1 / 2.2, 1 / 2.2], strength: 3, blur: 1, rough: 0.82, vary: 0.4, onLoad: loaded });
+    const planks = T.photoPBR('/img/punchi/tex/planks.webp', { repeat: [1 / 3.2, 1 / 3.2], strength: 2.4, blur: 0.6, rough: 0.62, vary: 0.5, onLoad: loaded });
+    const apron = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1.2, 1.2], strength: 2, rough: 0.85 });
+    const stoneFlat = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1 / 2.2, 1 / 2.2], strength: 3, rough: 0.85, vary: 0.4 });
+    const concrete = T.canvasPBR(T.concreteTexture(), { strength: 1.4, rough: 0.92, vary: 0.2 });
+    const floor = T.canvasPBR(T.floorTexture(), { strength: 0.9, rough: 0.78, vary: 0.25 });
+    const timber = T.canvasPBR(T.timberTexture(), { strength: 2.2, blur: 0.5, rough: 0.55, vary: 0.3 });
+    for (const t of [clay, stone, planks, concrete, floor, timber, stoneFlat, apron]) for (const k of ['map', 'normalMap', 'roughnessMap']) t[k].anisotropy = 8;
+    const velvet = (hex) => shared(new THREE.MeshPhysicalMaterial({ map: T.velvetTexture(hex), color: '#ffffff', roughness: 0.95, sheen: 1, sheenRoughness: 0.42, sheenColor: new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.12), side: THREE.DoubleSide }));
+    this.tex = { glare: T.glareTexture(), pool: T.radialTexture('rgba(255,255,255,0.9)', 'rgba(255,255,255,0)'), shadow: T.radialTexture('rgba(0,0,0,0.55)', 'rgba(0,0,0,0)') };
     this.mat = {
-      clay: lambert({ map: clay, vertexColors: true, color: '#dcc39a' }),
-      stone: lambert({ map: stone, color: '#d8d8d8' }),
-      stoneFlat: lambert({ map: stone.clone(), color: '#8f8d8a' }),
-      concrete: lambert({ map: T.concreteTexture(), color: '#8c867e' }),
-      floor: lambert({ map: T.floorTexture(), color: '#a3a19c' }),
-      riser: lambert({ color: '#4e4a44' }),
-      stageTop: lambert({ map: planks, color: '#d9c7b2' }),
-      apron: lambert({ map: stone.clone(), color: '#7a5a42' }),
-      timber: lambert({ map: T.timberTexture(), color: '#e2b98f' }),
-      black: lambert({ color: '#121112' }),
-      fascia: lambert({ color: '#1b1a19' }),
-      metal: lambert({ color: '#151515' }),
-      rail: lambert({ color: '#2b2b2a' }),
-      wood: lambert({ color: '#5a2c16' }),
-      door: lambert({ color: '#6b2a1a' }),
-      velvet: lambert({ map: T.velvetTexture('#8c0f2c'), color: '#ffffff', side: THREE.DoubleSide }),
-      pelmet: lambert({ map: T.velvetTexture('#b3196b'), color: '#ffffff', side: THREE.DoubleSide }),
-      legs: lambert({ map: T.velvetTexture('#141418'), color: '#ffffff', side: THREE.DoubleSide }),
+      clay: std({ ...clay, vertexColors: true, color: '#e6c99c', normalScale: new THREE.Vector2(1.4, 1.4) }),
+      stone: std({ ...stone, color: '#d8d8d8' }),
+      stoneFlat: std({ ...stoneFlat, color: '#8f8d8a' }),
+      concrete: std({ ...concrete, color: '#8c867e' }),
+      floor: std({ ...floor, color: '#a3a19c' }),
+      riser: std({ color: '#4e4a44', roughness: 0.95 }),
+      stageTop: std({ ...planks, color: '#d9c7b2', normalScale: new THREE.Vector2(1.2, 1.2) }),
+      apron: std({ ...apron, color: '#7a5a42' }),
+      timber: std({ ...timber, color: '#e2b98f' }),
+      black: std({ color: '#121112', roughness: 1 }),
+      fascia: std({ color: '#1b1a19', roughness: 0.8 }),
+      metal: std({ color: '#1a1a1a', roughness: 0.38, metalness: 0.7 }),
+      rail: std({ color: '#2b2b2a', roughness: 0.35, metalness: 0.8 }),
+      wood: std({ color: '#5a2c16', roughness: 0.42 }),
+      door: std({ color: '#6b2a1a', roughness: 0.5 }),
+      velvet: velvet('#8c0f2c'),
+      pelmet: velvet('#b3196b'),
+      legs: velvet('#141418'),
       cyc: shared(new THREE.MeshBasicMaterial({ map: T.cycTexture(), color: new THREE.Color(0.58, 0.61, 0.68), fog: false })),
       glow: shared(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a0').multiplyScalar(3) })),
       lens: shared(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2d6').multiplyScalar(2.2) })),
@@ -260,9 +307,11 @@ export class Venue {
       exit: shared(new THREE.MeshBasicMaterial({ map: T.exitTexture(), color: new THREE.Color(1.4, 1.4, 1.4) })),
       booth: shared(new THREE.MeshBasicMaterial({ color: '#2b2418', transparent: true, opacity: 0.9 })),
     };
-    for (const k of ['clay', 'stone', 'concrete', 'floor', 'timber']) this.mat[k].map.anisotropy = 8;
-    this.mat.stoneFlat.map.repeat.set(1 / 2.2, 1 / 2.2);
-    this.mat.apron.map.repeat.set(1.2, 1.2);
+  }
+
+  // tile a material's colour, relief and roughness maps together
+  tile(mat, x, y) {
+    for (const k of ['map', 'normalMap', 'roughnessMap']) mat[k]?.repeat.set(x, y);
   }
 
   // ---------------------------------------------------------------- lights
@@ -286,6 +335,7 @@ export class Venue {
       const l = new THREE.SpotLight('#e4ecff', 95, 16, 0.55, 0.7, 1.2);
       l.position.set(x, 5.2, 1.2);
       l.target.position.set(x * 0.25, STAGE_H, -2.6);
+      this.shadowed(l, 1024);
       s.add(l, l.target);
       this.wash.push(l);
     }
@@ -294,6 +344,12 @@ export class Venue {
     back.target.position.set(0, STAGE_H, -3.6);
     s.add(back, back.target);
     this.wash.push(back);
+    // the house key: a broad warm light over the stalls, so the chairs throw soft shadows on the raked floor
+    this.key = new THREE.SpotLight('#ffd6a0', 70, 14, 1.05, 0.85, 1.3);
+    this.key.position.set(-1.2, 5.7, 3.4);
+    this.key.target.position.set(0, 0, 3.0);
+    this.shadowed(this.key, 2048);
+    s.add(this.key, this.key.target);
     this.house = [];
     const lamp = (x, y, z, i = 34, d = 10) => {
       const l = new THREE.PointLight('#ffc480', i, d, 1.7);
@@ -305,6 +361,16 @@ export class Venue {
     lamp(-HALL_X + 0.5, 2.0, 5.2, 26); lamp(HALL_X - 0.5, 2.0, 5.2, 26);
     lamp(0, 2.1, 4.6, 30, 8); // under the balcony
     lamp(0, 5.2, 5.6, 34, 9); // over the balcony
+  }
+
+  shadowed(light, size) {
+    light.castShadow = this.quality === 2;
+    light.shadow.mapSize.set(size, size);
+    light.shadow.bias = -0.0004;
+    light.shadow.normalBias = 0.03;
+    light.shadow.radius = 4;
+    light.shadow.camera.near = 0.5;
+    light.shadow.camera.far = 18;
   }
 
   // ---------------------------------------------------------------- the building (never rebuilt)
@@ -319,7 +385,8 @@ export class Venue {
     // stalls floor
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALL_X * 2, BACK_Z - PROS_Z + 0.2).rotateX(-Math.PI / 2), M.floor);
     floor.position.set(0, 0, (BACK_Z + PROS_Z) / 2);
-    floor.material.map.repeat.set(HALL_X / 1.5, (BACK_Z - PROS_Z) / 3);
+    this.tile(floor.material, HALL_X / 1.5, (BACK_Z - PROS_Z) / 3);
+    floor.receiveShadow = true;
     w.add(floor);
 
     // side walls: clay, with a black stone pier where they meet the proscenium
@@ -405,6 +472,7 @@ export class Venue {
     const geo = new THREE.ExtrudeGeometry(shape, { depth: STAGE_H, bevelEnabled: false, curveSegments: 4 });
     geo.rotateX(-Math.PI / 2);
     const stage = new THREE.Mesh(geo, [M.stageTop, M.apron]);
+    stage.receiveShadow = true;
     w.add(stage);
     this.stageLip = lip;
 
@@ -468,6 +536,24 @@ export class Venue {
     ghost.position.set(0.6, STAGE_H, -3.5);
     this.ghost = ghost;
     w.add(ghost);
+    // six lanterns on the bar over the stage, each throwing a beam through the haze and a pool on the boards
+    this.stageBeams = [];
+    const poolMat = new THREE.MeshBasicMaterial({ map: this.tex.pool, color: '#ffc988', transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
+    for (let i = 0; i < 6; i++) {
+      const x = -3.3 + i * 1.32;
+      const from = new THREE.Vector3(x, PROS_TOP + 0.4, -3.3);
+      const to = new THREE.Vector3(x * 0.85, STAGE_H, -2.75 - (i % 2) * 0.6);
+      const len = from.distanceTo(to);
+      const cone = new THREE.ConeGeometry(Math.tan(0.13) * len, len, 28, 1, true).translate(0, -len / 2, 0);
+      const beam = new THREE.Mesh(cone, beamMaterial('#ffcf96', 0.09, true));
+      beam.position.copy(from);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), to.clone().sub(from).normalize());
+      beam.renderOrder = 5;
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32).rotateX(-Math.PI / 2), poolMat);
+      pool.position.copy(to).setY(STAGE_H + 0.014);
+      w.add(beam, pool);
+      this.stageBeams.push(beam, pool);
+    }
     // a soft pool of cool light on the apron from the front-of-house wash
     const wash = new THREE.Mesh(new THREE.PlaneGeometry(9, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.tex.pool, color: '#9fb6ff', transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }));
     wash.position.set(0, STAGE_H + 0.012, -2.4);
@@ -517,7 +603,7 @@ export class Venue {
   buildCeiling() {
     const M = this.mat, r = this.roof;
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HALL_X * 2, BACK_Z - PROS_Z).rotateX(Math.PI / 2), M.concrete);
-    ceil.material.map.repeat.set(HALL_X / 2, (BACK_Z - PROS_Z) / 4);
+    this.tile(ceil.material, HALL_X / 2, (BACK_Z - PROS_Z) / 4);
     ceil.position.set(0, CEIL, (BACK_Z + PROS_Z) / 2);
     r.add(ceil);
     const stageRoof = new THREE.Mesh(new THREE.PlaneGeometry(WING * 2, PROS_Z - STAGE_BACK).rotateX(Math.PI / 2), M.black);
@@ -605,7 +691,7 @@ export class Venue {
     this.hemi.color.set(up ? '#b8946c' : '#8a6a4a');
     for (const l of this.house) l.intensity = (l.userData.base ??= l.intensity) * (up ? 1.7 : 1);
     for (const l of this.wash) l.intensity = (l.userData.base ??= l.intensity) * (up ? 0.75 : 1);
-    this.renderer.toneMappingExposure = up ? 1.2 : 1.05;
+    this.renderer.toneMappingExposure = up ? 1.15 : 1.0;
     this.fog.density = up ? 0.012 : 0.018;
     this.dirty = true;
   }
@@ -645,6 +731,7 @@ export class Venue {
       const z1 = k === rows.length - 1 ? BACK_Z : (r.z + rows[k + 1].z) / 2;
       const tier = new THREE.Mesh(new THREE.BoxGeometry(HALL_X * 2 - 0.02, r.y, z1 - z0), mats);
       tier.position.set(0, r.y / 2, (z0 + z1) / 2);
+      tier.receiveShadow = true;
       this.world.add(tier);
     });
   }
@@ -679,6 +766,7 @@ export class Venue {
       const z1 = k === rows.length - 1 ? BACK_Z : (r.z + rows[k + 1].z) / 2;
       const t = new THREE.Mesh(new THREE.BoxGeometry(HALL_X * 2 - 0.02, 0.34, z1 - z0), mats);
       t.position.set(0, r.y - 0.17, (z0 + z1) / 2);
+      t.receiveShadow = true;
       g.add(t);
     });
     // black fascia with downlights under it, and an open metal railing on top
@@ -702,7 +790,7 @@ export class Venue {
     g.add(this.balconyRail);
     // timber panelling behind the balcony, and the lighting/sound booth window in the corner
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(HALL_X * 2, CEIL - y0 - 0.2), M.timber);
-    panel.material.map.repeat.set(HALL_X * 2 / 2.5, 1);
+    this.tile(panel.material, HALL_X * 2 / 2.5, 1);
     panel.rotation.y = Math.PI;
     panel.position.set(0, y0 + (CEIL - y0 - 0.2) / 2 - 0.15, BACK_Z - 0.04);
     g.add(panel);
@@ -720,9 +808,15 @@ export class Venue {
     const parts = chairParts();
     const n = seats.length;
     const lam = (o) => new THREE.MeshLambertMaterial(o);
-    this.shell = new THREE.InstancedMesh(parts.shell, lam({ color: '#ffffff', map: T.fabricTexture(true), side: THREE.DoubleSide }), n);
-    this.cushion = new THREE.InstancedMesh(parts.cushion, lam({ color: '#ffffff', map: T.fabricTexture(false) }), n);
+    // upholstery: velvet (a soft sheen at grazing angles), so every chair reads as fabric, not plastic
+    const fabric = (ribbed) => (this.quality === 2
+      ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: T.fabricTexture(ribbed), roughness: 0.92, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color('#4a3f38'), side: ribbed ? THREE.DoubleSide : THREE.FrontSide })
+      : lam({ color: '#ffffff', map: T.fabricTexture(ribbed), side: ribbed ? THREE.DoubleSide : THREE.FrontSide }));
+    this.shell = new THREE.InstancedMesh(parts.shell, fabric(true), n);
+    this.cushion = new THREE.InstancedMesh(parts.cushion, fabric(false), n);
+    for (const m of [this.shell, this.cushion]) m.castShadow = true;
     this.frame = new THREE.InstancedMesh(parts.frame, this.mat.metal, n);
+    this.frame.castShadow = true;
     this.arms = new THREE.InstancedMesh(parts.arms, this.mat.wood, n);
     this.shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.8, 0.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.tex.shadow, transparent: true, depthWrite: false }), n);
     this.shadows.renderOrder = 1;
@@ -944,7 +1038,7 @@ export class Venue {
     const portrait = this.camera.aspect < 1;
     const P = {
       // standing on the stage, looking out at the house (the hire page)
-      stage: [[0.8, STAGE_H + 1.65, -3.6], [-0.4, 1.9, 6], portrait ? 80 : 62],
+      stage: [[-1.6, STAGE_H + 1.6, -2.85], [0.6, 1.8, 6], portrait ? 80 : 60],
       // from the balcony's back corner
       balcony: [[4.8, 5.0, 6.8], [-0.5, 1.4, -2.6], portrait ? 72 : 50],
       // low in the side aisle, the curve of the stage
@@ -956,23 +1050,56 @@ export class Venue {
     return { pos, q, fov: P[2] };
   }
 
-  // Home hero: a slow drift from the back of the balcony; scrollP (0–1) glides it down to the front row
+  // The home page's walk through the hall: named viewpoints, blended by scroll (setStory) and eased in tick.
+  storyPose(name) {
+    const portrait = this.camera.aspect < 1;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    if (name === 'seat') {
+      const s = this.layout.seats[this.seatIndex.get('K9')] || this.layout.seats[0];
+      const p = this.seatReal(s);
+      return { pos: V(p.x, p.y + EYE, p.z + 0.08), look: V(0, STAGE_H + 1.0, STAGE_FOCUS_Z), fov: portrait ? 74 : 50 };
+    }
+    return ({
+      hero: { pos: V(1.2, 5.1, BACK_Z - 0.7), look: V(0, 1.55, -3.2), fov: portrait ? 70 : 50 },
+      aisle: { pos: V(-1.35, 1.45, 1.1), look: V(0.4, 1.25, -3.4), fov: portrait ? 72 : 44 },
+      stage: { pos: V(-1.6, STAGE_H + 1.6, -2.85), look: V(0.6, 1.8, 6), fov: portrait ? 80 : 58 },
+    })[name] || null;
+  }
+
+  // a, b: viewpoint names; t: 0..1 between them
+  setStory(a, b, t) {
+    this.story = { a, b, t: clamp(t, 0, 1) };
+    const onStage = (a === 'stage' ? 1 - t : 0) + (b === 'stage' ? t : 0) > 0.45;
+    if (onStage !== this.storyOnStage) { this.storyOnStage = onStage; this.setHaze(!onStage); }
+  }
+
   introPose(t) {
     const P = this.parallax;
     P.x += (P.tx - P.x) * 0.04;
     P.y += (P.ty - P.y) * 0.04;
-    this.introP = (this.introP ?? 0) + ((this.scrollP ?? 0) - (this.introP ?? 0)) * 0.07;
-    const p = ease(clamp(this.introP, 0, 1));
-    const sway = Math.sin(t * 0.09) * 0.6;
-    const start = new THREE.Vector3(1.2 + sway, 5.1 + Math.sin(t * 0.13) * 0.12, BACK_Z - 0.7);
-    const end = new THREE.Vector3(-1.3 + sway * 0.3, 1.45, 0.9);
-    this.camera.position.lerpVectors(start, end, p);
-    this.camera.position.x += P.x * 0.45;
-    this.camera.position.y += P.y * 0.2;
-    const portrait = this.camera.aspect < 1;
-    this.camera.fov = (portrait ? 70 : 50) - p * 8;
+    const st = this.story || { a: 'hero', b: 'hero', t: 0 };
+    const A = this.storyPose(st.a), B = this.storyPose(st.b);
+    if (!A || !B) return;
+    const k = ease(st.t);
+    const pos = A.pos.clone().lerp(B.pos, k);
+    const look = A.look.clone().lerp(B.look, k);
+    const fov = A.fov + (B.fov - A.fov) * k;
+    // a slow breathing drift, and a little response to the pointer
+    pos.x += Math.sin(t * 0.09) * 0.25 + P.x * 0.3;
+    pos.y += Math.sin(t * 0.13) * 0.06 - P.y * 0.12;
+    look.x += P.x * 0.5;
+    look.y -= P.y * 0.25;
+    // eased follow, so a quick flick of the wheel becomes a smooth dolly move
+    this.camPos ??= pos.clone();
+    this.camLook ??= look.clone();
+    // frame-rate independent easing (the same glide at 30 or 144 fps)
+    const k2 = 1 - Math.exp(-(this.frameDt || 0.016) * 3.6);
+    this.camPos.lerp(pos, k2);
+    this.camLook.lerp(look, k2);
+    this.camera.position.copy(this.camPos);
+    this.camera.fov += (fov - this.camera.fov) * k2;
     this.camera.updateProjectionMatrix();
-    this.camera.lookAt(new THREE.Vector3(P.x * 0.8, 1.55 - P.y * 0.3, -3.2).lerp(new THREE.Vector3(0.4, 1.2, -3.4), p));
+    this.camera.lookAt(this.camLook);
   }
 
   // ---------------------------------------------------------------- transitions
@@ -997,13 +1124,15 @@ export class Venue {
   // the haze beams and the ghost light: hidden when the camera stands on the stage (the bulb would be right
   // beside the lens and flood the view with glare)
   setHaze(on) {
-    for (const b of this.beams) b.visible = on;
+    for (const b of [...this.beams, ...(this.stageBeams || [])]) b.visible = on;
     if (this.ghost) this.ghost.visible = on;
     this.dirty = true;
   }
 
   enterIntro() {
-    this.setHaze(true);
+    this.setHaze(!this.storyOnStage);
+    this.camPos = this.camera.position.clone();
+    this.camLook = this.camPos.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion).multiplyScalar(6));
     this.mode = 'intro';
     this.anim = null;
     this.controls.enabled = false;
@@ -1170,9 +1299,15 @@ export class Venue {
   // ---------------------------------------------------------------- loop
   applyQuality() {
     const dpr = window.devicePixelRatio || 1;
-    this.renderer.setPixelRatio(this.quality === 0 ? 0.6 : Math.min(dpr, this.quality === 1 ? 1.5 : 2));
-    // fewer real lights when the GPU is struggling: the house lamps keep their glow sprites
-    if (this.quality < 2) for (const l of this.house.slice(2)) l.visible = false;
+    this.renderer.setPixelRatio(this.quality === 0 ? 0.6 : Math.min(dpr, this.quality === 1 ? 1.5 : 1.75));
+    // fewer real lights and no shadows when the GPU is struggling: the house lamps keep their glow sprites
+    if (this.quality < 2) {
+      for (const l of this.house.slice(2)) l.visible = false;
+      if (this.renderer.shadowMap.enabled) {
+        this.renderer.shadowMap.enabled = false;
+        this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; });
+      }
+    }
     if (this.composer) this.resize();
   }
 
@@ -1207,6 +1342,7 @@ export class Venue {
     const still = this.quality === 0;
     if (still && now - this.perf.last < 100) return;
     const dt = Math.min(this.clock.getDelta(), 0.05);
+    this.frameDt = dt;
     const t = this.clock.elapsedTime;
     const cam = this.camera;
     let moved = !!this.anim;
@@ -1279,7 +1415,10 @@ export class Venue {
     this.scene.fog = top ? null : this.fog;
     this.particles.visible = !top;
 
-    if (this.quality === 2) this.composer.render(dt);
+    if (this.quality === 2) {
+      this.finish.uniforms.time.value = t;
+      this.composer.render(dt);
+    }
     else this.renderer.render(this.scene, cam);
     this.watchPerformance(now);
   }

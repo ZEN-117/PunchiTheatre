@@ -17,7 +17,7 @@ copy('public', '.');
 
 // browser libraries (served by the Node server from node_modules; copied here for the CDN)
 copy('node_modules/three/build/three.module.min.js', 'vendor/three/build/three.module.min.js');
-for (const dir of ['controls', 'utils', 'geometries', 'postprocessing', 'shaders']) copy(`node_modules/three/examples/jsm/${dir}`, `vendor/three/examples/jsm/${dir}`);
+for (const dir of ['controls', 'utils', 'geometries', 'postprocessing', 'shaders', 'math', 'environments']) copy(`node_modules/three/examples/jsm/${dir}`, `vendor/three/examples/jsm/${dir}`);
 copy('node_modules/lenis/dist', 'vendor/lenis');
 copy('node_modules/jsqr/dist', 'vendor/jsqr');
 
