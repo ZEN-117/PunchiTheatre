@@ -1199,3 +1199,24 @@ body.ready .ld-center { transform: translateY(40px); opacity: 0; transition: tra
   .legend-zones b { margin-right: auto; }
   .legend-zones em, .legend-states { display: none; }
 }
+
+/* the wordmark reads PUNCHI THEATRE. — on one line, or stacked where the nav is tight */
+.wordmark { white-space: nowrap; }
+.wordmark > span { display: inline; }
+.ld-name .ld-gap { width: 0.28em; }
+.ld-br { display: none; }
+@media (max-width: 900px) {
+  .nav .wordmark { display: inline-flex; flex-direction: column; font-size: 19px; line-height: 0.92; }
+}
+@media (max-width: 560px) {
+  .ld-br { display: inline; }
+  .ld-name .ld-gap { display: none; }
+  .ld-name { line-height: 0.95; }
+}
+/* loader: the longer name on one line (stacked on phones) */
+.ld-name { font-size: clamp(40px, 8.2vw, 150px); white-space: nowrap; }
+@media (max-width: 560px) { .ld-name { font-size: clamp(52px, 17vw, 110px); white-space: normal; line-height: 0.9; } }
+/* footer wordmark: wraps (stacked on phones) instead of running off the screen; loader caption keeps clear of the counter */
+.foot .wordmark { font-size: clamp(36px, 9vw, 52px); white-space: normal; }
+.ld-caption { max-width: calc(100% - 2 * var(--gutter) - 96px); line-height: 1.6; }
+@media (max-width: 560px) { .foot .wordmark > span { display: block; line-height: 0.92; } }

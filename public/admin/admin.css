@@ -481,3 +481,5 @@ label.check small, .danger-row small { display: block; margin-top: 2px; font: 40
 .kpi b, .q-total b, .amount-big, .cal-nav b, .ag-day > b, .acal-day > b { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; }
 .h2, .kpi span, .tbl th, .mini-label, .passes { letter-spacing: 0.2em; }
 .btn { letter-spacing: 0.06em; }
+
+.login-card .logo b, .logo b { white-space: nowrap; }
