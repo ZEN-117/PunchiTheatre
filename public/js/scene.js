@@ -9,7 +9,7 @@
 // seat can be seen and picked; from a seat everything is back in its real place.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -92,54 +92,106 @@ function beamMaterial(color, opacity, fromTop = false) {
 }
 
 // ---------------------------------------------------------------- the armchair
-// Tub armchair facing -z: a horseshoe upholstered shell whose back sweeps down into the arms, a separate
-// cushion, a black tubular rim and legs with the wire grill under the seat front, and flat wooden arm rests.
+// The hall's chairs, from the photos (facing -z): a tall arched back, upholstered like a pillow and wrapping
+// round into low arms; a thick separate seat cushion; a black tube that traces the arch and runs down into
+// the front legs; flat wooden arm rests; a wire grill under the seat front.
+const CH = { R: 0.25, TH: 1.05, CZ: 0.04, SEAT: 0.42, ARM: 0.6, TOP: 0.97, AX: 0.235, FZ: -0.22 };
+const chTop = (u) => CH.ARM + (CH.TOP - CH.ARM) * Math.pow(Math.max(0, 1 - (2 * u - 1) ** 2), 0.62); // the arch
+const chLean = (y) => Math.max(0, y - CH.SEAT) * 0.16;
+
+// A closed, rounded "pillow": two sheets either side of a mid-surface, pinched together at the rim so the edge
+// rolls over smoothly (shared rim vertices, smooth normals)
+function pillow(mid, nrm, NU, NV, half, puff = 0.32) {
+  const pos = [], uv = [], idx = [];
+  for (const side of [1, -1]) {
+    const base = pos.length / 3;
+    for (let j = 0; j <= NV; j++) {
+      for (let i = 0; i <= NU; i++) {
+        const u = i / NU, v = j / NV;
+        const e = Math.pow(Math.max(0, 16 * u * (1 - u) * v * (1 - v)), puff);
+        const m = mid(u, v), n = nrm(u, v), t = half * e * side;
+        pos.push(m[0] + n[0] * t, m[1] + n[1] * t, m[2] + n[2] * t);
+        uv.push(u, v);
+      }
+    }
+    // wind each sheet so it faces away from the other
+    const P = (i, j) => new THREE.Vector3(...pos.slice((base + j * (NU + 1) + i) * 3, (base + j * (NU + 1) + i) * 3 + 3));
+    const ci = NU >> 1, cj = NV >> 1;
+    const face = P(ci + 1, cj).sub(P(ci, cj)).cross(P(ci + 1, cj + 1).sub(P(ci, cj)));
+    const out = new THREE.Vector3(...nrm(ci / NU, cj / NV)).multiplyScalar(side);
+    const flip = face.dot(out) < 0;
+    for (let j = 0; j < NV; j++) {
+      for (let i = 0; i < NU; i++) {
+        const a = base + j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1;
+        if (flip) idx.push(a, d, b, a, c, d);
+        else idx.push(a, b, d, a, d, c);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const merged = mergeVertices(g, 1e-5);
+  merged.computeVertexNormals();
+  return merged;
+}
+
 function chairParts() {
-  const shell = [], frame = [], arms = [];
-  const N = 20, TH = 2.2;
-  const RX = 0.245, RZ = 0.26, TK = 0.055, CZ = 0.03;
-  const SEAT = 0.38, ARM = 0.62, BACK = 0.9;
-  const height = (th) => ARM + (BACK - ARM) * Math.pow(Math.cos((th / TH) * (Math.PI / 2)), 1.4);
-  const lean = (y) => Math.max(0, y - SEAT) * 0.12; // the back leans a little
-  const at = (rx, rz, th, y) => [Math.sin(th) * rx, y, CZ + Math.cos(th) * rz + lean(y)];
-  const ths = Array.from({ length: N + 1 }, (_, i) => -TH + (2 * TH * i) / N);
-  const strip = (row0, row1) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([...row0.flat(), ...row1.flat()], 3));
-    const n = row0.length, idx = [];
-    // u runs round the horseshoe (the fabric's vertical channels), v up the back
-    g.setAttribute('uv', new THREE.Float32BufferAttribute([...row0.map((_, i) => [i / (n - 1), 0]).flat(), ...row1.map((_, i) => [i / (n - 1), 1]).flat()], 2));
-    for (let i = 0; i < n - 1; i++) idx.push(i, i + 1, n + i + 1, i, n + i + 1, n + i);
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    return g;
+  const { R, TH, CZ, SEAT, ARM, AX, FZ } = CH;
+  // the back: mid-surface on a shallow arc, from just under the cushion up to the arch
+  const th = (u) => (2 * u - 1) * TH;
+  const back = pillow(
+    (u, v) => {
+      const y = SEAT - 0.04 + v * (chTop(u) - (SEAT - 0.04));
+      return [Math.sin(th(u)) * R, y, CZ + Math.cos(th(u)) * R + chLean(y)];
+    },
+    (u) => [-Math.sin(th(u)), 0, -Math.cos(th(u))],
+    24, 12, 0.045,
+  );
+
+  // the seat cushion: a soft box whose top swells a little in the middle
+  const cushion = new RoundedBoxGeometry(0.44, 0.12, 0.42, 3, 0.05);
+  const cp = cushion.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const x = cp.getX(i) / 0.22, y = cp.getY(i), z = cp.getZ(i) / 0.21;
+    if (y > 0) cp.setY(i, y + 0.022 * Math.max(0, 1 - x * x) * Math.max(0, 1 - z * z) * (y / 0.06));
+  }
+  cushion.computeVertexNormals();
+  cushion.translate(0, SEAT + 0.02, -0.05);
+
+  // black tube: front-left leg → along the arm → round the arch → along the other arm → front-right leg
+  const edge = (u, lift = 0.012, out = 0.012) => {
+    const y = chTop(u) + lift;
+    return new THREE.Vector3(Math.sin(th(u)) * (R + out), y, CZ + Math.cos(th(u)) * (R + out) + chLean(y));
   };
-  const oB = (th) => at(RX, RZ, th, SEAT - 0.04), oT = (th) => at(RX, RZ, th, height(th));
-  const iB = (th) => at(RX - TK, RZ - TK, th, SEAT), iT = (th) => at(RX - TK, RZ - TK, th, height(th));
-  shell.push(strip(ths.map(oB), ths.map(oT)), strip(ths.map(iT), ths.map(iB)), strip(ths.map(iB), ths.map(oB)));
-  for (const th of [ths[0], ths[N]]) shell.push(strip([oB(th), iB(th)], [oT(th), iT(th)]));
-  // upholstered top roll
-  const rim = ths.map((th) => new THREE.Vector3(...at(RX - TK / 2, RZ - TK / 2, th, height(th))));
-  shell.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim), 24, TK / 2 + 0.004, 5, false));
+  const pts = [];
+  const armZ = edge(0, 0).z;
+  pts.push(new THREE.Vector3(-AX, 0, FZ), new THREE.Vector3(-AX, ARM * 0.5, FZ), new THREE.Vector3(-AX, ARM - 0.04, FZ), new THREE.Vector3(-AX, ARM, FZ + 0.04));
+  pts.push(new THREE.Vector3(-AX, ARM, (FZ + armZ) / 2), new THREE.Vector3(-AX + 0.004, ARM, armZ - 0.05));
+  for (let i = 0; i <= 24; i++) pts.push(edge(i / 24));
+  pts.push(new THREE.Vector3(AX - 0.004, ARM, armZ - 0.05), new THREE.Vector3(AX, ARM, (FZ + armZ) / 2));
+  pts.push(new THREE.Vector3(AX, ARM, FZ + 0.04), new THREE.Vector3(AX, ARM - 0.04, FZ), new THREE.Vector3(AX, ARM * 0.5, FZ), new THREE.Vector3(AX, 0, FZ));
+  const frame = [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 90, 0.011, 5, false)];
+  // back legs, seat rails and the wire grill under the seat front
+  for (const sx of [-1, 1]) {
+    frame.push(new THREE.CylinderGeometry(0.011, 0.011, SEAT - 0.03, 6).translate(sx * 0.18, (SEAT - 0.03) / 2, 0.19));
+    frame.push(new THREE.BoxGeometry(0.014, 0.014, 0.42).translate(sx * AX, SEAT - 0.05, -0.01));
+  }
+  frame.push(new THREE.BoxGeometry(AX * 2, 0.014, 0.014).translate(0, SEAT - 0.05, FZ));
+  frame.push(new THREE.BoxGeometry(AX * 2, 0.012, 0.012).translate(0, 0.06, FZ));
+  for (let i = 0; i < 11; i++) frame.push(new THREE.CylinderGeometry(0.0035, 0.0035, SEAT - 0.11, 4).translate(-0.2 + i * 0.04, 0.06 + (SEAT - 0.11) / 2, FZ));
 
-  // black metal: a thin tube just outside the shell's top edge, the legs, and the grill under the seat front
-  const outer = ths.map((th) => new THREE.Vector3(...at(RX + 0.012, RZ + 0.012, th, height(th) - 0.015)));
-  frame.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outer), 24, 0.009, 4, false));
-  const legs = [[-0.2, -0.17], [0.2, -0.17], [-0.2, 0.2], [0.2, 0.2]];
-  for (const [x, z] of legs) frame.push(new THREE.CylinderGeometry(0.011, 0.011, SEAT - 0.04, 5).translate(x, (SEAT - 0.04) / 2, z));
-  for (let i = 0; i < 9; i++) frame.push(new THREE.CylinderGeometry(0.004, 0.004, SEAT - 0.1, 3).translate(-0.18 + i * 0.045, (SEAT - 0.1) / 2 + 0.03, -0.17));
-  frame.push(new THREE.BoxGeometry(0.42, 0.012, 0.012).translate(0, 0.05, -0.17), new THREE.BoxGeometry(0.42, 0.012, 0.012).translate(0, 0.05, 0.2));
+  // wooden arm rests on top of the arm tubes
+  const arms = [];
+  for (const sx of [-1, 1]) arms.push(new RoundedBoxGeometry(0.052, 0.03, 0.34, 1, 0.011).translate(sx * AX, ARM + 0.026, FZ + 0.13));
 
-  // wooden arm rests along the top of each arm
-  for (const sx of [-1, 1]) arms.push(new RoundedBoxGeometry(0.048, 0.026, 0.3, 1, 0.008).translate(sx * (RX - 0.015), ARM + 0.01, -0.09));
-
-  const cushion = new RoundedBoxGeometry(0.4, 0.1, 0.42, 2, 0.04).translate(0, SEAT + 0.03, -0.035);
   const clean = (list, keepUv = false) => mergeGeometries(list.map((g) => {
     const f = g.index ? g.toNonIndexed() : g;
     for (const k of Object.keys(f.attributes)) if (k !== 'position' && k !== 'normal' && !(keepUv && k === 'uv')) f.deleteAttribute(k);
     return f;
   }));
-  return { shell: clean(shell, true), cushion: clean([cushion], true), frame: clean(frame), arms: clean(arms) };
+  return { shell: back, cushion, frame: clean(frame), arms: clean(arms) };
 }
 
 // A lumpy hand-plastered wall: a subdivided plane pushed in and out by noise, shaded darker at the foot
@@ -357,8 +409,9 @@ export class Venue {
       s.add(l);
       this.house.push(l);
     };
-    lamp(-HALL_X + 0.5, 2.3, 0.6); lamp(HALL_X - 0.5, 2.3, 0.6);
-    lamp(-HALL_X + 0.5, 2.0, 5.2, 26); lamp(HALL_X - 0.5, 2.0, 5.2, 26);
+    // a metre off the wall: the sconces wash the clay in a broad pool instead of burning a hot spot into it
+    lamp(-HALL_X + 1.0, 2.3, 0.6, 40); lamp(HALL_X - 1.0, 2.3, 0.6, 40);
+    lamp(-HALL_X + 1.0, 2.0, 5.2, 31); lamp(HALL_X - 1.0, 2.0, 5.2, 31);
     lamp(0, 2.1, 4.6, 30, 8); // under the balcony
     lamp(0, 5.2, 5.6, 34, 9); // over the balcony
   }
@@ -428,11 +481,11 @@ export class Venue {
     // reveals: the stone returns into the opening
     for (const side of [-1, 1]) {
       const r = new THREE.Mesh(new THREE.BoxGeometry(0.6, PROS_TOP - STAGE_H, 0.5), M.stoneFlat);
-      r.position.set(side * (PROS_HALF + 0.3), (PROS_TOP + STAGE_H) / 2, PROS_Z - 0.25);
+      r.position.set(side * (PROS_HALF + 0.3), (PROS_TOP + STAGE_H) / 2, PROS_Z - 0.27); // front face 2 cm behind the wall: no z-fighting
       w.add(r);
     }
     const head = new THREE.Mesh(new THREE.BoxGeometry(PROS_HALF * 2 + 1.2, 0.4, 0.5), M.stoneFlat);
-    head.position.set(0, PROS_TOP + 0.2, PROS_Z - 0.25);
+    head.position.set(0, PROS_TOP + 0.2, PROS_Z - 0.27);
     w.add(head);
 
     this.buildStage(w);
@@ -809,15 +862,18 @@ export class Venue {
     const n = seats.length;
     const lam = (o) => new THREE.MeshLambertMaterial(o);
     // upholstery: velvet (a soft sheen at grazing angles), so every chair reads as fabric, not plastic
-    const fabric = (ribbed) => (this.quality === 2
-      ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: T.fabricTexture(ribbed), roughness: 0.92, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color('#4a3f38'), side: ribbed ? THREE.DoubleSide : THREE.FrontSide })
-      : lam({ color: '#ffffff', map: T.fabricTexture(ribbed), side: ribbed ? THREE.DoubleSide : THREE.FrontSide }));
-    this.shell = new THREE.InstancedMesh(parts.shell, fabric(true), n);
-    this.cushion = new THREE.InstancedMesh(parts.cushion, fabric(false), n);
+    // cotton slipcovers: a fine weave with soft creases (normal map), a faint sheen where the light grazes
+    const cloth = T.clothPBR();
+    const fabric = () => (this.quality === 2
+      ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: cloth.map, normalMap: cloth.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.9, sheen: 0.7, sheenRoughness: 0.7, sheenColor: new THREE.Color('#3b3430') })
+      : lam({ color: '#ffffff', map: cloth.map, normalMap: cloth.normalMap }));
+    this.shell = new THREE.InstancedMesh(parts.shell, fabric(), n);
+    this.cushion = new THREE.InstancedMesh(parts.cushion, fabric(), n);
     for (const m of [this.shell, this.cushion]) m.castShadow = true;
     this.frame = new THREE.InstancedMesh(parts.frame, this.mat.metal, n);
-    this.frame.castShadow = true;
-    this.arms = new THREE.InstancedMesh(parts.arms, this.mat.wood, n);
+    // (the thin frame casts no shadow: its outline is lost in the soft shadow maps anyway)
+    // varnished dark wood, worn smooth by elbows
+    this.arms = new THREE.InstancedMesh(parts.arms, new THREE.MeshStandardMaterial({ color: '#4a2416', roughness: 0.42, metalness: 0 }), n);
     this.shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.8, 0.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.tex.shadow, transparent: true, depthWrite: false }), n);
     this.shadows.renderOrder = 1;
     for (const m of [this.frame, this.arms, this.shadows]) m.raycast = () => {};

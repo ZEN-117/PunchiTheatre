@@ -202,15 +202,15 @@ export function initScrollFx() {
   });
 }
 
-// ---- velvet sweep between pages
+// ---- ink panel between pages
 export function wipe(swap) {
   const w = $('#wipe');
   if (calm || !document.body.classList.contains('ready')) return swap();
   w.classList.remove('go');
   void w.offsetWidth;
   w.classList.add('go');
-  setTimeout(swap, 420);
-  setTimeout(() => w.classList.remove('go'), 950);
+  setTimeout(swap, 480);
+  setTimeout(() => w.classList.remove('go'), 1020);
 }
 
 // ---------------------------------------------------------------- the scroll story (home page)

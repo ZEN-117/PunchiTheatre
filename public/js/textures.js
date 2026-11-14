@@ -359,6 +359,8 @@ export function photoPBR(url, { repeat = [1, 1], strength = 2, blur = 1, rough =
     const h = lumaHeight(im, S, S, blur);
     normalMap.image = normalFromHeight(h, S, S, strength);
     roughnessMap.image = roughFromHeight(h, S, S, rough, vary);
+    // the placeholders were 4 px: drop their GPU copies so the 512 px maps are allocated afresh, not copied into 4 px
+    normalMap.dispose(); roughnessMap.dispose();
     normalMap.needsUpdate = roughnessMap.needsUpdate = true;
     onLoad?.();
   };
@@ -371,4 +373,34 @@ export function canvasPBR(texture, { strength = 2, blur = 1, rough = 0.8, vary =
   const h = lumaHeight(texture.image, S, S, blur);
   const repeat = [texture.repeat.x, texture.repeat.y];
   return { map: texture, normalMap: dataTex(normalFromHeight(h, S, S, strength), repeat), roughnessMap: dataTex(roughFromHeight(h, S, S, rough, vary), repeat) };
+}
+
+// Upholstery cloth for the chairs' slipcovers: a fine plain weave with soft creases where the cover wrinkles.
+// Tiles seamlessly (whole-number frequencies only); near-white so each chair's own colour tints it.
+export function clothPBR() {
+  const S = 256, h = new Float32Array(S * S);
+  const [c, g] = canvas(S);
+  const img = g.createImageData(S, S);
+  const R = rng(77);
+  const folds = Array.from({ length: 7 }, () => [Math.round(R() * 4 - 2) || 1, Math.round(R() * 6 - 3), R() * 6.28, 0.3 + R() * 0.7]);
+  const norm = folds.reduce((a, f) => a + f[3], 0);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const u = x / S, v = y / S;
+      let w = 0;
+      for (const [a, b, p, k] of folds) w += k * (0.5 + 0.5 * Math.sin(Math.PI * 2 * (a * u + b * v) + p)); // gentle, rounded folds
+      w /= norm;
+      const weave = Math.sin(u * Math.PI * 2 * 64) * Math.sin(v * Math.PI * 2 * 64);
+      const i = y * S + x;
+      h[i] = w * 0.9 + weave * 0.02;
+      const shade = 236 * (0.86 + 0.14 * w) * (1 + weave * 0.02);
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = shade;
+      img.data[i * 4 + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  speckle(g, S, S, 700, 1, ['#ffffff', '#8a8a8a'], 0.1, 53);
+  const map = tex(c, { repeat: [2, 2], aniso: 8 });
+  const normalMap = dataTex(normalFromHeight(h, S, S, 1.6), [2, 2]);
+  return { map, normalMap };
 }
