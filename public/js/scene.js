@@ -1061,7 +1061,8 @@ export class Venue {
     }
     return ({
       hero: { pos: V(1.2, 5.1, BACK_Z - 0.7), look: V(0, 1.55, -3.2), fov: portrait ? 70 : 50 },
-      aisle: { pos: V(-1.35, 1.45, 1.1), look: V(0.4, 1.25, -3.4), fov: portrait ? 72 : 44 },
+      // the front corner by the stage, looking back across the raked stalls and up to the balcony
+      aisle: { pos: V(5.7, 1.85, -0.9), look: V(-2.2, 1.6, 5.4), fov: portrait ? 76 : 56 },
       stage: { pos: V(-1.6, STAGE_H + 1.6, -2.85), look: V(0.6, 1.8, 6), fov: portrait ? 80 : 58 },
     })[name] || null;
   }

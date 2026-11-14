@@ -1037,7 +1037,9 @@ body[data-view='home'].ready .chapters { opacity: 1; pointer-events: auto; }
 .chapters a i { width: 18px; height: 1px; background: currentColor; transition: width 0.4s var(--ease), background 0.3s; }
 .chapters a.on { color: var(--paper); }
 .chapters a.on i { width: 34px; background: var(--red); }
-.chapters a.on span, .chapters a:hover span { opacity: 1; transform: none; }
+.chapters:hover a span { opacity: 1; transform: none; }
+.chapters a.on span { opacity: 0; }
+.chapters:hover a.on span { opacity: 1; }
 
 /* ---- pinned horizontal rail: vertical scroll moves the playbills sideways */
 .pin { position: relative; padding: 0; }

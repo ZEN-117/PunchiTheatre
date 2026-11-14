@@ -299,7 +299,7 @@ const dataTex = (c, repeat, srgb = false) => tex(c, { repeat, srgb });
 function clayHeight(S = 512, seed = 3) {
   const h = new Float32Array(S * S);
   const R = rng(seed);
-  const cells = 7, pts = [];
+  const cells = 11, pts = [];
   for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) pts.push([(i + R()) / cells, (j + R()) / cells]);
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
@@ -315,8 +315,8 @@ function clayHeight(S = 512, seed = 3) {
         if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
       }
       const edge = Math.sqrt(d2) - Math.sqrt(d1);
-      const crack = Math.min(1, edge / 0.012);
-      h[y * S + x] = lump * 0.75 + (crack * crack) * 0.25 - (1 - crack) * 0.35;
+      const crack = Math.min(1, edge / 0.005);
+      h[y * S + x] = lump * 0.9 + crack * 0.06 - (1 - crack) * 0.14;
     }
   }
   return h;
@@ -327,7 +327,7 @@ function T2(u, v) { return fbm(u * 22 + 5, v * 22 + 9, 3); }
 export function clayPBR(url, onLoad) {
   const S = 512;
   const h = clayHeight(S);
-  const normalMap = dataTex(normalFromHeight(h, S, S, 3.2), [1, 1]);
+  const normalMap = dataTex(normalFromHeight(h, S, S, 2.6), [1, 1]);
   const roughnessMap = dataTex(roughFromHeight(h, S, S, 0.86, 0.3), [1, 1]);
   const [c, g] = canvas(S);
   const map = tex(c);
@@ -337,7 +337,7 @@ export function clayPBR(url, onLoad) {
     // darken the cracks and hollows in the colour too
     const d = g.getImageData(0, 0, S, S);
     for (let i = 0; i < S * S; i++) {
-      const k = 0.62 + Math.max(0, Math.min(1, h[i] + 0.25)) * 0.48;
+      const k = 0.72 + Math.max(0, Math.min(1, h[i] + 0.1)) * 0.36;
       d.data[i * 4] *= k; d.data[i * 4 + 1] *= k; d.data[i * 4 + 2] *= k;
     }
     g.putImageData(d, 0, 0);

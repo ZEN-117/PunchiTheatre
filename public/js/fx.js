@@ -37,7 +37,7 @@ export function splitWords(el) {
   const words = el.textContent.trim().split(/\s+/);
   el.innerHTML = words.map((w, i) => `<span class="w"><span style="--i:${i}">${esc(w)}</span></span>`).join(' ');
 }
-let io;
+let io, ioBox;
 export function reveal(root = document) {
   if (calm) {
     $$('[data-split], .rv, .walk-step, .stage-wave, .reveal', root).forEach((el) => el.classList.add('in'));
@@ -52,7 +52,16 @@ export function reveal(root = document) {
     }
   }, { rootMargin: '0px 0px -12% 0px', threshold: 0.12 });
   $$('[data-split]', root).forEach((el) => { splitWords(el); io.observe(el); });
-  $$('.rv, .walk-step, .stage-wave, .reveal, [data-count]', root).forEach((el, i) => {
+  // shutter images start clipped to nothing, which an observer counts as unseen: watch their container instead
+  ioBox ??= new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      $$('.reveal', e.target).forEach((el, i) => setTimeout(() => el.classList.add('in'), i * 140));
+      ioBox.unobserve(e.target);
+    }
+  }, { rootMargin: '0px 0px -10% 0px', threshold: 0.05 });
+  new Set($$('.reveal', root).map((el) => el.parentElement)).forEach((box) => ioBox.observe(box));
+  $$('.rv, .walk-step, .stage-wave, [data-count]', root).forEach((el, i) => {
     if (el.classList.contains('rv')) el.style.setProperty('--d', `${(i % 4) * 0.08}s`);
     io.observe(el);
   });
