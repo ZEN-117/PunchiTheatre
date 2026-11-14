@@ -325,7 +325,11 @@ export class Venue {
     this.resize();
     new ResizeObserver(() => this.resize()).observe(main);
     this.introPose(0);
-    this.renderer.setAnimationLoop(() => this.tick());
+    // compile every shader before the first frame, in the background where the browser can
+    // (KHR_parallel_shader_compile), so the page and its loader don't freeze; draw once done (or after 4 s anyway)
+    const go = () => { if (!this.started) { this.started = true; this.renderer.setAnimationLoop(() => this.tick()); } };
+    const compiling = this.renderer.compileAsync ? this.renderer.compileAsync(this.scene, this.camera) : Promise.resolve();
+    Promise.race([compiling, new Promise((r) => setTimeout(r, 4000))]).then(go, go);
   }
 
   // ---------------------------------------------------------------- materials
@@ -336,13 +340,15 @@ export class Venue {
     const loaded = () => { this.dirty = true; if (--pending === 0) onReady?.(); };
     const shared = (m) => ((m.userData.shared = true), m);
     const std = (o) => shared(new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o }));
-    const clay = T.clayPBR('/img/punchi/tex/clay.webp', loaded);
-    const stone = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1 / 2.2, 1 / 2.2], strength: 3, blur: 1, rough: 0.82, vary: 0.4, onLoad: loaded });
-    const planks = T.photoPBR('/img/punchi/tex/planks.webp', { repeat: [1 / 3.2, 1 / 3.2], strength: 2.4, blur: 0.6, rough: 0.62, vary: 0.5, onLoad: loaded });
-    const apron = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1.2, 1.2], strength: 2, rough: 0.85 });
-    const stoneFlat = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1 / 2.2, 1 / 2.2], strength: 3, rough: 0.85, vary: 0.4 });
+    // phones (quality < 2) get half-size generated textures: a quarter of the start-up work, and they can't show more
+    const big = this.quality === 2, size = big ? 512 : 256;
+    const clay = T.clayPBR('/img/punchi/tex/clay.webp', loaded, size);
+    const stone = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1 / 2.2, 1 / 2.2], strength: 3, blur: 1, rough: 0.82, vary: 0.4, onLoad: loaded, size });
+    const planks = T.photoPBR('/img/punchi/tex/planks.webp', { repeat: [1 / 3.2, 1 / 3.2], strength: 2.4, blur: 0.6, rough: 0.62, vary: 0.5, onLoad: loaded, size });
+    const apron = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1.2, 1.2], strength: 2, rough: 0.85, size });
+    const stoneFlat = T.photoPBR('/img/punchi/tex/stone.webp', { repeat: [1 / 2.2, 1 / 2.2], strength: 3, rough: 0.85, vary: 0.4, size });
     const concrete = T.canvasPBR(T.concreteTexture(), { strength: 1.4, rough: 0.92, vary: 0.2 });
-    const floor = T.canvasPBR(T.floorTexture(), { strength: 1.6, blur: 0.4, rough: 0.72, vary: 0.35 });
+    const floor = T.canvasPBR(T.floorTexture(big ? 1024 : 512), { strength: 1.6, blur: 0.4, rough: 0.72, vary: 0.35 });
     const timber = T.canvasPBR(T.timberTexture(), { strength: 2.2, blur: 0.5, rough: 0.55, vary: 0.3 });
     for (const t of [clay, stone, planks, concrete, floor, timber, stoneFlat, apron]) for (const k of ['map', 'normalMap', 'roughnessMap']) t[k].anisotropy = 8;
     const velvet = (hex) => shared(new THREE.MeshPhysicalMaterial({ map: T.velvetTexture(hex), color: '#ffffff', roughness: 0.95, sheen: 1, sheenRoughness: 0.42, sheenColor: new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.12), side: THREE.DoubleSide }));

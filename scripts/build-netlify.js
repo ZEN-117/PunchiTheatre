@@ -55,7 +55,9 @@ const common = [
   '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
 ];
 fs.writeFileSync(path.join(DIST, '_headers'), [
-  '/*', ...common, '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()', '  Cache-Control: no-cache', '',
+  // (no Cache-Control here: Netlify merges matching rules, so a blanket no-cache would cancel the long caching
+  // below; pages, scripts and styles are revalidated by Netlify's default anyway)
+  '/*', ...common, '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()', '',
   '/scan', '  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()', '',
   '/scan.html', '  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()', '',
   '/vendor/*', '  Cache-Control: public, max-age=2592000, immutable', '',

@@ -2,6 +2,9 @@
 // (clay plaster, black stone, stage boards: /img/punchi/tex/*.webp). Everything is small and tileable.
 import * as THREE from 'three';
 
+// each photo is fetched and decoded once, however many materials use it
+THREE.Cache.enabled = true;
+
 // ---- seeded value noise (for walls that aren't perfectly flat, and for drawing textures)
 export function rng(seed = 1) {
   let s = seed >>> 0 || 1;
@@ -94,32 +97,44 @@ function pfbm(u, v, P, oct) {
   for (let o = 0; o < oct; o++) { s += amp * pnoise(u * P * f, v * P * f, P * f); amp *= 0.5; f *= 2; }
   return s;
 }
-export function floorTexture() {
-  const S = 1024;
+export function floorTexture(S = 1024) {
   const [c, g] = canvas(S);
-  const img = g.createImageData(S, S);
-  const R = rng(31);
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const u = x / S, v = y / S;
-      const cloud = pfbm(u, v, 4, 4); // broad mottling
-      const fine = pfbm(u, v, 64, 2); // aggregate
-      const wear = pfbm(u + 0.3, v, 3, 3); // polished paths and dull patches
-      let k = 0.78 + (cloud - 0.5) * 0.32 + (fine - 0.5) * 0.12 + (R() - 0.5) * 0.06;
-      k += Math.max(0, wear - 0.55) * 0.35;
-      const i = (y * S + x) * 4;
-      img.data[i] = 168 * k + 6 * (cloud - 0.5) * 10; // a hint of warm/cool variation
-      img.data[i + 1] = 165 * k;
-      img.data[i + 2] = 158 * k - 4 * (cloud - 0.5) * 10;
-      img.data[i + 3] = 255;
+  const k = S / 1024;
+  // broad mottling and worn paths: noise worked out on a 128-cell grid (padded so it wraps) and smoothed up
+  // to full size by the browser, instead of per pixel (~15x cheaper, and it looks the same at this scale)
+  const N = 128;
+  const [nc, ng] = canvas(N + 2);
+  const nimg = ng.createImageData(N + 2, N + 2);
+  for (let y = 0; y < N + 2; y++) {
+    for (let x = 0; x < N + 2; x++) {
+      const u = (((x - 1 + N) % N) / N), v = (((y - 1 + N) % N) / N);
+      const cloud = pfbm(u, v, 4, 4), wear = pfbm(u + 0.3, v, 3, 3), fine = pfbm(u, v, 32, 2);
+      const kk = 0.78 + (cloud - 0.5) * 0.32 + (fine - 0.5) * 0.1 + Math.max(0, wear - 0.55) * 0.35;
+      const i = (y * (N + 2) + x) * 4;
+      nimg.data[i] = 168 * kk + (cloud - 0.5) * 60;
+      nimg.data[i + 1] = 165 * kk;
+      nimg.data[i + 2] = 158 * kk - (cloud - 0.5) * 40;
+      nimg.data[i + 3] = 255;
     }
   }
-  g.putImageData(img, 0, 0);
+  ng.putImageData(nimg, 0, 0);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  const cell = S / N;
+  g.drawImage(nc, -cell, -cell, S + 2 * cell, S + 2 * cell);
+  // per-pixel grain (cheap: one random number a pixel)
+  const d = g.getImageData(0, 0, S, S);
+  const R = rng(31);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const n = (R() - 0.5) * 16;
+    d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n;
+  }
+  g.putImageData(d, 0, 0);
   // grains of stone in the screed
-  speckle(g, S, S, 9000, 1.6, ['#d6d2ca', '#5d5a55', '#8c8780'], 0.35, 32);
+  speckle(g, S, S, Math.round(9000 * k * k), 1.6 * Math.max(0.6, k), ['#d6d2ca', '#5d5a55', '#8c8780'], 0.35, 32);
   // stains: soft dark blotches
   for (let n = 0; n < 7; n++) {
-    const x = R() * S, y = R() * S, r = 40 + R() * 120;
+    const x = R() * S, y = R() * S, r = (40 + R() * 120) * k;
     const gr = g.createRadialGradient(x, y, 0, x, y, r);
     gr.addColorStop(0, 'rgba(40,36,30,0.16)');
     gr.addColorStop(1, 'rgba(40,36,30,0)');
@@ -128,25 +143,25 @@ export function floorTexture() {
   // scuffs: short pale and dark strokes from chair legs and shoes
   g.lineCap = 'round';
   for (let n = 0; n < 260; n++) {
-    const x = R() * S, y = R() * S, a = R() * Math.PI, l = 6 + R() * 26;
+    const x = R() * S, y = R() * S, a = R() * Math.PI, l = (6 + R() * 26) * k;
     g.strokeStyle = R() < 0.5 ? 'rgba(235,230,220,0.10)' : 'rgba(30,28,25,0.12)';
-    g.lineWidth = 0.8 + R() * 1.6;
+    g.lineWidth = (0.8 + R() * 1.6) * Math.max(0.6, k);
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
   }
   // hairline cracks wandering across the slab
   for (let n = 0; n < 5; n++) {
     let x = R() * S, y = R() * S, a = R() * Math.PI * 2;
     g.strokeStyle = 'rgba(28,26,23,0.5)';
-    g.lineWidth = 0.9;
+    g.lineWidth = 0.9 * Math.max(0.7, k);
     g.beginPath(); g.moveTo(x, y);
-    for (let k = 0; k < 40 + R() * 60; k++) { a += (R() - 0.5) * 0.7; x += Math.cos(a) * 5; y += Math.sin(a) * 5; g.lineTo(x, y); }
+    for (let j = 0; j < 40 + R() * 60; j++) { a += (R() - 0.5) * 0.7; x += Math.cos(a) * 5 * k; y += Math.sin(a) * 5 * k; g.lineTo(x, y); }
     g.stroke();
   }
   // a slab joint across the middle of the tile (every 3 m), slightly wobbly, with a pale chipped edge
   for (const [w, col] of [[3, 'rgba(32,30,27,0.75)'], [1, 'rgba(220,215,205,0.25)']]) {
-    g.strokeStyle = col; g.lineWidth = w;
+    g.strokeStyle = col; g.lineWidth = w * Math.max(0.6, k);
     g.beginPath();
-    for (let x = 0; x <= S; x += 16) g.lineTo(x, S / 2 + (w === 1 ? 2.5 : 0) + Math.sin(x * 0.05) * 0.8);
+    for (let x = 0; x <= S; x += 16 * k) g.lineTo(x, S / 2 + (w === 1 ? 2.5 * k : 0) + Math.sin(x * 0.05 / k) * 0.8 * k);
     g.stroke();
   }
   return tex(c, { aniso: 8 });
@@ -387,10 +402,9 @@ function clayHeight(S = 512, seed = 3) {
 function T2(u, v) { return fbm(u * 22 + 5, v * 22 + 9, 3); }
 
 // The clay walls: colour from the photo of the real wall, relief and cracks from clayHeight.
-export function clayPBR(url, onLoad) {
-  const S = 512;
+export function clayPBR(url, onLoad, S = 512) {
   const h = clayHeight(S);
-  const normalMap = dataTex(normalFromHeight(h, S, S, 2.6), [1, 1]);
+  const normalMap = dataTex(normalFromHeight(h, S, S, 2.6 * (S / 512)), [1, 1]);
   const roughnessMap = dataTex(roughFromHeight(h, S, S, 0.86, 0.3), [1, 1]);
   const [c, g] = canvas(S);
   const map = tex(c);
@@ -412,22 +426,20 @@ export function clayPBR(url, onLoad) {
 }
 
 // Stone, planks, concrete: relief from the picture's own light and dark (or a given drawing), plus roughness.
-export function photoPBR(url, { repeat = [1, 1], strength = 2, blur = 1, rough = 0.8, vary = 0.3, onLoad } = {}) {
-  const S = 512;
+export function photoPBR(url, { repeat = [1, 1], strength = 2, blur = 1, rough = 0.8, vary = 0.3, onLoad, size = 512 } = {}) {
+  const S = size;
   const map = photoTexture(url, { repeat });
   const normalMap = dataTex(canvas(4)[0], repeat);
   const roughnessMap = dataTex(canvas(4)[0], repeat);
-  const im = new Image();
-  im.onload = () => {
+  new THREE.ImageLoader().load(url, (im) => {
     const h = lumaHeight(im, S, S, blur);
-    normalMap.image = normalFromHeight(h, S, S, strength);
+    normalMap.image = normalFromHeight(h, S, S, strength * (S / 512));
     roughnessMap.image = roughFromHeight(h, S, S, rough, vary);
     // the placeholders were 4 px: drop their GPU copies so the 512 px maps are allocated afresh, not copied into 4 px
     normalMap.dispose(); roughnessMap.dispose();
     normalMap.needsUpdate = roughnessMap.needsUpdate = true;
     onLoad?.();
-  };
-  im.src = url;
+  });
   return { map, normalMap, roughnessMap };
 }
 // the same for a texture drawn on a canvas here

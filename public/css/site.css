@@ -1220,3 +1220,24 @@ body.ready .ld-center { transform: translateY(40px); opacity: 0; transition: tra
 .foot .wordmark { font-size: clamp(36px, 9vw, 52px); white-space: normal; }
 .ld-caption { max-width: calc(100% - 2 * var(--gutter) - 96px); line-height: 1.6; }
 @media (max-width: 560px) { .foot .wordmark > span { display: block; line-height: 0.92; } }
+
+/* hero line: name and place stack on phones instead of breaking mid-phrase */
+.hero-meta span { white-space: nowrap; }
+@media (max-width: 560px) { .hero-meta span { display: block; } .hero-meta i { display: none; } }
+/* the outlined number drifts with the scroll: leave it room so it never lands on the label below */
+.chapter .big-num { margin-bottom: 0.2em; }
+@media (max-width: 560px) { .chapter .big-num { font-size: 104px; } }
+/* prices: the unit ("per session") never splits across lines */
+.pk-price small, .opt-price small { white-space: nowrap; }
+@media (max-width: 560px) { .pk-price small { display: block; margin-top: 4px; } }
+/* phones: the option text gets the full width; its price sits underneath, aligned with it */
+@media (max-width: 560px) {
+  .opt { display: grid; grid-template-columns: 20px 1fr; column-gap: 14px; row-gap: 6px; align-items: start; }
+  .opt input { margin-top: 2px; }
+  .opt .opt-price { grid-column: 2; margin-left: 0; text-align: left; display: flex; align-items: baseline; gap: 6px; }
+  .opt .opt-price small { display: inline; }
+}
+/* two-column grids (tablets): an odd last card spans the row instead of leaving a hole beside it */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .packages > :last-child:nth-child(odd), .specs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

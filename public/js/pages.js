@@ -5,8 +5,8 @@ import { dragRail, reveal } from './fx.js';
 const eventOf = (id) => state.config.events.find((e) => e.id === id);
 const showsOf = (eventId) => state.config.shows.filter((s) => s.eventId === eventId);
 const art = (e) => e?.poster || e?.image || '/img/punchi/stage-from-stalls.webp';
-// the theatre's own photos come in a small size too (posters and the exterior don't)
-const small = (src) => (/^\/img\/punchi\/(?!exterior)[a-z-]+\.webp$/.test(src) ? src.replace(/\.webp$/, '-sm.webp') : src);
+// the theatre's own photos come in a small size too (posters don't)
+const small = (src) => (/^\/img\/punchi\/[a-z-]+\.webp$/.test(src) ? src.replace(/\.webp$/, '-sm.webp') : src);
 
 // the date span of an event's performances: "4–5 Dec" or "12 Dec"
 function runDates(shows) {
