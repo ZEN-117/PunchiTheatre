@@ -132,7 +132,7 @@ function renderPicked() {
     const free = freeSessions(d.date);
     const opts = pkg?.slot === 'full' ? ['full'] : ['morning', 'evening'];
     return `<div class="pick-row"><b>${esc(fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</b>
-      <span class="seg seg-sm" role="radiogroup" aria-label="Session">${opts.map((s) => `<button type="button" role="radio" data-sess="${d.date}|${s}" aria-selected="${d.session === s}" ${s !== 'full' && !free.includes(s) ? 'disabled' : ''} title="${esc(sessionTime(s))}">${esc(sessionName(s))}</button>`).join('')}</span>
+      <span class="seg seg-sm" role="radiogroup" aria-label="Session">${opts.map((s) => `<button type="button" role="radio" data-sess="${d.date}|${s}" aria-selected="${d.session === s}" ${s !== 'full' && !free.includes(s) ? 'disabled' : ''} data-tip="${esc(sessionTime(s))}">${esc(sessionName(s))}</button>`).join('')}</span>
       <button class="icon-btn" type="button" data-unpick="${d.date}" aria-label="Remove this date">${ic('x')}</button></div>`;
   }).join('');
 }

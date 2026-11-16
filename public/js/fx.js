@@ -356,12 +356,20 @@ export function initCursor() {
   const ring = $('.c-ring', cur), dot = $('.c-dot', cur), label = $('b', ring);
   let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y;
   window.addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; }, { passive: true });
+  // the ring grows over links and shrinks back a moment after leaving them, so skimming across small, close-set
+  // links (breadcrumbs, footer lists) doesn't make it pulse in and out
+  let leave = 0;
   document.addEventListener('pointerover', (e) => {
     const big = e.target.closest?.('[data-cursor], .bill');
     const link = !big && e.target.closest?.('a, button, [role=button], input, select, textarea, label');
-    cur.classList.toggle('big', !!big);
-    cur.classList.toggle('link', !!link);
-    label.textContent = big ? (big.dataset.cursor || 'View') : '';
+    clearTimeout(leave);
+    const apply = () => {
+      cur.classList.toggle('big', !!big);
+      cur.classList.toggle('link', !!link);
+      label.textContent = big ? (big.dataset.cursor || 'View') : '';
+    };
+    if (big || link) apply();
+    else leave = setTimeout(apply, 160);
   });
   const loop = () => {
     rx += (x - rx) * 0.18;
@@ -371,6 +379,53 @@ export function initCursor() {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------- hover labels
+// One small label in the house style (a cream pill, spaced capitals, a red dot) in place of the browser's grey
+// tooltip. Shown for anything with data-tip, and for icon-only buttons and links (from their accessible name),
+// on hover after a short pause or on keyboard focus.
+export function initTips() {
+  if (!finePointer) return;
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.setAttribute('aria-hidden', 'true');
+  document.body.append(tip);
+  let cur = null, timer = 0;
+  const textOf = (el) => el.dataset.tip || el.getAttribute('aria-label') || '';
+  const target = (node) => {
+    const el = node?.closest?.('[data-tip], a[aria-label], button[aria-label], [role=button][aria-label]');
+    if (!el) return null;
+    if (el.dataset.tip) return el;
+    return el.textContent.trim() ? null : el; // labelled controls that already show their words need no tip
+  };
+  const hide = () => { cur = null; clearTimeout(timer); tip.classList.remove('on'); };
+  const show = (el) => {
+    const text = textOf(el);
+    if (!text || !el.isConnected) return;
+    cur = el;
+    tip.textContent = text;
+    const r = el.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    const y = r.bottom + 10 + h > innerHeight - 8 ? r.top - 10 - h : r.bottom + 10;
+    tip.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+    tip.classList.add('on');
+  };
+  document.addEventListener('pointerover', (e) => {
+    const el = target(e.target);
+    if (el === cur) return;
+    hide();
+    if (el) timer = setTimeout(() => show(el), 260);
+  });
+  document.addEventListener('focusin', (e) => {
+    const el = target(e.target);
+    if (el && el.matches(':focus-visible')) show(el);
+  });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('pointerdown', hide);
+  window.addEventListener('scroll', hide, { passive: true });
+  window.addEventListener('hashchange', hide);
 }
 
 // ---------------------------------------------------------------- "Find your view": a tiny seat plan where seats light up

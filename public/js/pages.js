@@ -116,7 +116,7 @@ function renderCalendar(shows) {
     for (let d = 1; d <= days; d++) {
       const key = `${m}-${String(d).padStart(2, '0')}`;
       const list = byDay[key] || [];
-      cells.push(`<div class="cal-day${key < today ? ' past' : ''}${key === today ? ' today' : ''}"><b>${d}</b>${list.map((s) => `<a class="cal-ev" href="#/event/${encodeURIComponent(s.eventId)}" title="${esc(s.full)} · ${esc(fmtTime(s.startsAt))}">${esc(fmtTime(s.startsAt))} ${esc(s.title)}</a>`).join('')}</div>`);
+      cells.push(`<div class="cal-day${key < today ? ' past' : ''}${key === today ? ' today' : ''}"><b>${d}</b>${list.map((s) => `<a class="cal-ev" href="#/event/${encodeURIComponent(s.eventId)}" data-tip="${esc(s.full)} · ${esc(fmtTime(s.startsAt))}">${esc(fmtTime(s.startsAt))} ${esc(s.title)}</a>`).join('')}</div>`);
     }
     return `<section class="cal-month"><h3>${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h3><div class="cal-grid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((x) => `<span class="cal-dow">${x}</span>`).join('')}${cells.join('')}</div></section>`;
   }).join('');

@@ -1,7 +1,7 @@
 // Punchi Theatre: router, the 3D hall's role on each page, the ticket flow (seats → details → payment → done),
 // My bookings with seat tickets, accounts, and the "house lights" theme switch.
 import { $, $$, esc, ic, state, store, api, money, fmt, fmtTime, fmtWhen, fmtShow, dateTile, toast, go, calm, finePointer, payOnline, uploadReceipt, shrinkImage, STATUS_TEXT } from './core.js';
-import { initScroll, initPointer, initScrollFx, reveal, prepHero, scrollTop, scrollToEl, lockScroll, wipe, initStory, initCursor, initFindView, layoutPins, buildChapters } from './fx.js';
+import { initScroll, initPointer, initScrollFx, reveal, prepHero, scrollTop, scrollToEl, lockScroll, wipe, initStory, initCursor, initTips, initFindView, layoutPins, buildChapters } from './fx.js';
 import { renderHome, renderEvents, renderEvent, renderTheatre, bindContacts } from './pages.js';
 import { renderHire, renderHireStatus, renderHireList, trackHire } from './hire.js';
 import { SeatPlan } from './minimap.js';
@@ -456,7 +456,7 @@ function renderDock() {
   $('#btnToDetails').disabled = n === 0;
   const viewing = document.body.classList.contains('seatview') ? venue?.current : null;
   $('#dockChips').innerHTML = n
-    ? state.selected.map((id) => `<span class="seat-chip ${id === viewing ? 'current' : ''}" data-seat="${id}" role="button" tabindex="0" title="Sit in ${esc(seatLabel(id))}">${esc(shortSeat(id))}<button class="x" type="button" data-remove="${id}" aria-label="Remove ${esc(seatLabel(id))}">${ic('x', '')}</button></span>`).join('')
+    ? state.selected.map((id) => `<span class="seat-chip ${id === viewing ? 'current' : ''}" data-seat="${id}" role="button" tabindex="0" data-tip="Sit in ${esc(seatLabel(id))}">${esc(shortSeat(id))}<button class="x" type="button" data-remove="${id}" aria-label="Remove ${esc(seatLabel(id))}">${ic('x', '')}</button></span>`).join('')
     : '<span class="chips-empty">Tap a chair to start</span>';
 }
 $('#dockChips').addEventListener('click', (e) => {
@@ -1298,6 +1298,7 @@ async function boot() {
   initPointer();
   initScrollFx();
   initCursor();
+  initTips();
   storyKick = initStory(() => venue);
   try {
     state.config = await api('/api/config');

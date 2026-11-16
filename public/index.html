@@ -89,10 +89,10 @@
   <div class="wipe" id="wipe" aria-hidden="true"><i></i><b>PUNCHI THEATRE<em>.</em></b></div>
 
   <header class="nav" id="nav">
-    <a class="brand" href="#/" aria-label="Namel Malini Punchi Theatre, home" title="Home"><span class="wordmark"><span>PUNCHI</span> <span>THEATRE<i>.</i></span></span></a>
+    <a class="brand" href="#/" aria-label="Namel Malini Punchi Theatre, home" data-tip="Home"><span class="wordmark"><span>PUNCHI</span> <span>THEATRE<i>.</i></span></span></a>
     <span class="nav-rule" aria-hidden="true"></span>
     <nav class="nav-links" aria-label="Main">
-      <a class="nav-home" href="#/" data-nav="home" aria-label="Home" title="Home"><svg class="ic"><use href="#i-home" /></svg></a>
+      <a class="nav-home" href="#/" data-nav="home" aria-label="Home" data-tip="Home"><svg class="ic"><use href="#i-home" /></svg></a>
       <a href="#/whats-on" data-nav="events">What’s on</a>
       <a href="#/hire" data-nav="hire">Hire the stage</a>
       <a href="#/theatre" data-nav="theatre">The theatre</a>
@@ -100,7 +100,7 @@
     </nav>
     <div class="nav-actions">
       <a class="nav-book" href="#/whats-on">Book tickets</a>
-      <a class="nav-tickets" href="#/track" aria-label="My bookings"><svg class="ic"><use href="#i-ticket" /></svg><span>My bookings</span></a>
+      <a class="nav-tickets" href="#/track" aria-label="My bookings" data-tip="My bookings"><svg class="ic"><use href="#i-ticket" /></svg><span>My bookings</span></a>
       <button class="account-btn" id="accountBtn" type="button" aria-haspopup="menu" aria-expanded="false">
         <span class="avatar" id="accountAvatar" hidden></span><span id="accountLabel">Sign in</span>
       </button>
@@ -298,7 +298,7 @@
       <div class="minimap" id="minimap">
         <div class="minimap-head">
           <button class="mm-title" id="btnMapToggle" type="button" aria-expanded="true" aria-controls="planBox">Seat plan<svg class="mm-chev" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button>
-          <button class="icon-btn" id="btnFullMap" title="Back to the full map" aria-label="Back to the full map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
+          <button class="icon-btn" id="btnFullMap" aria-label="Back to the full map" data-tip="Full map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
         </div>
         <div class="plan-box" id="planBox"><svg class="plan" id="seatPlan" role="img" aria-label="Seat plan. Tap a seat to view from it"></svg></div>
         <p class="minimap-foot"><span class="mm-desk">Tap another seat to jump there</span><span class="mm-phone">Drag to move · tap a seat to sit in it</span></p>
@@ -427,7 +427,7 @@
         <div class="trk-side">
           <div class="profile" id="accountBookings" hidden>
             <div class="pf-head"><span class="avatar lg" id="pfAvatar"></span><div><p class="pf-name" id="pfName"></p><p class="pf-sub" id="accountBookingsSub"></p></div>
-              <button class="icon-btn" id="refreshBookings" type="button" title="Refresh" aria-label="Refresh bookings"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg></button></div>
+              <button class="icon-btn" id="refreshBookings" type="button" aria-label="Refresh bookings" data-tip="Refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /></svg></button></div>
             <div class="pf-stats" id="pfStats"></div>
             <button class="btn btn-ghost sm" id="pfSignOut" type="button"><svg><use href="#i-logout" /></svg><span>Sign out</span></button>
           </div>
