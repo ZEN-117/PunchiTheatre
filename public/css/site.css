@@ -1271,3 +1271,7 @@ body[data-view="seats"] .cookie { display: none; }
 /* sign-in prompt: the buttons keep their labels on one line; on phones they share a row under the text */
 .as-actions .btn { white-space: nowrap; }
 @media (max-width: 560px) { .as-actions { margin-left: 0; width: 100%; } .as-actions .btn { flex: 1; justify-content: center; } }
+/* headings that slide up into view hide their overflow while they move: leave room for descenders (g, y, p) so they
+   are never cut off, and pull the next line back up so the spacing stays the same */
+.h-hero .line { padding-bottom: 0.22em; margin-bottom: -0.16em; }
+[data-split] .w { padding-bottom: 0.24em; margin-bottom: -0.24em; }
