@@ -1328,3 +1328,10 @@ body.preview .dock .btn { padding: 0 22px; white-space: nowrap; }
    the breadcrumbs sit above them, and the display type itself ignores the pointer (it is not interactive) */
 .crumbs { position: relative; z-index: 2; }
 .h-hero .line, [data-split] .w { pointer-events: none; }
+/* breadcrumbs: one cursor per zone and nothing that repaints the row on hover. The row is not selectable text (no
+   text cursor in its gaps), links are a solid hand target with a little extra height, and hover changes colour only
+   (no opacity transition, which made the browser re-check the hover state as it animated) */
+.crumbs { user-select: none; -webkit-user-select: none; cursor: default; }
+.crumbs a { cursor: pointer; opacity: 1; color: rgba(239, 230, 214, 0.82); transition: color 0.2s; padding: 8px 0; margin: -8px 0; }
+.crumbs a:hover { color: var(--red); }
+.crumbs a * { pointer-events: none; }
