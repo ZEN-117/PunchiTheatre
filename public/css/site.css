@@ -1280,7 +1280,7 @@ body[data-view="seats"] .cookie { display: none; }
 .marquee-track .si { font-family: var(--sinhala); font-weight: 600; font-size: 0.7em; letter-spacing: 0; }
 .marquee-track .ol { color: var(--ink); -webkit-text-stroke: 2.6px rgba(239, 230, 214, 0.55); paint-order: stroke fill; }
 
-/* breadcrumbs: Foyer (home, with a house icon) › section › page */
+/* breadcrumbs: Home (with a house icon) › section › page */
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 18px; font: 600 11px/1.4 var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); }
 .crumbs a { display: inline-flex; align-items: center; gap: 6px; color: var(--paper); text-decoration: none; opacity: 0.8; transition: opacity 0.2s, color 0.2s; }
 .crumbs a:hover { opacity: 1; color: var(--red); }
@@ -1298,3 +1298,17 @@ body.preview .dock .chips-empty { white-space: normal; }
 .crumbs span[aria-current] { color: rgba(239, 230, 214, 0.62); }
 body.preview .dock .btn > span { display: inline; }
 body.preview .dock .btn { padding: 0 22px; white-space: nowrap; }
+
+/* header: a house icon leads home (first of the nav links; underlined while you're on the home page) */
+.nav-links .nav-home { display: inline-grid; place-items: center; padding: 10px 12px; }
+.nav-links .nav-home .ic { width: 17px; height: 17px; stroke-width: 1.8; }
+/* the phone menu's Home carries the same icon */
+.pg-list a .pg-home { width: 0.5em; height: 0.5em; margin-left: 0.35em; align-self: center; fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.55; }
+
+/* footer: the wave and the divider run edge to edge; the content keeps its width */
+.foot-wave { width: calc(100% + 2 * var(--gutter)); max-width: none; margin-left: calc(-1 * var(--gutter)); }
+.foot-fine { position: relative; border-top: 0; }
+.foot-fine::before { content: ''; position: absolute; top: 0; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); height: 1px; background: rgba(244, 234, 216, 0.12); }
+/* …and room above, for ascenders and apostrophes (What’s), which the tight display line-height pushed past the top edge */
+.h-hero .line { padding-top: 0.2em; margin-top: -0.2em; }
+[data-split] .w { padding-top: 0.18em; margin-top: -0.18em; }

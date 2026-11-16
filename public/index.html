@@ -89,9 +89,10 @@
   <div class="wipe" id="wipe" aria-hidden="true"><i></i><b>PUNCHI THEATRE<em>.</em></b></div>
 
   <header class="nav" id="nav">
-    <a class="brand" href="#/" aria-label="Namel Malini Punchi Theatre, back to the foyer (home)" title="Back to the foyer"><span class="wordmark"><span>PUNCHI</span> <span>THEATRE<i>.</i></span></span></a>
+    <a class="brand" href="#/" aria-label="Namel Malini Punchi Theatre, home" title="Home"><span class="wordmark"><span>PUNCHI</span> <span>THEATRE<i>.</i></span></span></a>
     <span class="nav-rule" aria-hidden="true"></span>
     <nav class="nav-links" aria-label="Main">
+      <a class="nav-home" href="#/" data-nav="home" aria-label="Home" title="Home"><svg class="ic"><use href="#i-home" /></svg></a>
       <a href="#/whats-on" data-nav="events">What’s on</a>
       <a href="#/hire" data-nav="hire">Hire the stage</a>
       <a href="#/theatre" data-nav="theatre">The theatre</a>
@@ -118,7 +119,7 @@
     <div class="pg-inner">
       <p class="pg-kicker">Tonight’s programme</p>
       <ol class="pg-list">
-        <li><a href="#/" data-peek="/img/punchi/hall-wide-sm.webp"><span>I</span>Home</a></li>
+        <li><a href="#/" data-peek="/img/punchi/hall-wide-sm.webp"><span>I</span>Home<svg class="pg-home"><use href="#i-home" /></svg></a></li>
         <li><a href="#/whats-on" data-peek="/img/punchi/stage-from-stalls-sm.webp"><span>II</span>What’s on</a></li>
         <li><a href="#/hire" data-peek="/img/punchi/hall-from-stage-sm.webp"><span>III</span>Hire the stage</a></li>
         <li><a href="#/theatre" data-peek="/img/punchi/lobby-skylight-sm.webp"><span>IV</span>The theatre</a></li>
@@ -256,7 +257,7 @@
     <!-- ============================================================ WHAT'S ON -->
     <section class="view page view-events" data-view="events" hidden>
       <header class="page-head">
-        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">What’s on</span></nav>
+        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Home</a><span aria-current="page">What’s on</span></nav>
         <h1 class="h-page" data-split>What’s on</h1>
         <div class="filters">
           <div class="chips-row" id="catFilter" role="tablist" aria-label="Filter by kind"></div>
@@ -419,7 +420,7 @@
     <!-- ============================================================ MY BOOKINGS -->
     <section class="view page view-track" data-view="track" hidden>
       <header class="page-head">
-        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">My bookings</span></nav>
+        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Home</a><span aria-current="page">My bookings</span></nav>
         <h1 class="h-page" data-split>My bookings</h1>
       </header>
       <div class="trk">
@@ -460,7 +461,7 @@
     <section class="view page view-hire" data-view="hire" hidden>
       <div class="hero hero-hire">
         <div class="hero-copy">
-          <nav class="crumbs rise" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">Venue hire</span></nav>
+          <nav class="crumbs rise" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Home</a><span aria-current="page">Venue hire</span></nav>
           <h1 class="h-hero"><span class="line">Stand where</span><span class="line">they stood<span class="dot">.</span></span></h1>
           <p class="lede rise">This is the view from our stage. A 202-seat house that feels full at forty, a wooden floor with history in its scuffs, and a lighting rig ready to go. Rehearse, premiere or run for a week.</p>
           <div class="hero-cta rise"><button class="btn btn-primary magnetic" type="button" data-scroll-to="#hireBuilder"><span>Check dates</span><svg><use href="#i-arrow" /></svg></button><button class="btn btn-ghost magnetic" type="button" data-scroll-to="#hireSpecs"><span>Technical specs</span></button></div>
@@ -561,7 +562,7 @@
     <section class="view page view-theatre" data-view="theatre" hidden>
       <div class="hero hero-theatre">
         <div class="hero-copy">
-          <nav class="crumbs rise" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">The theatre</span></nav>
+          <nav class="crumbs rise" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Home</a><span aria-current="page">The theatre</span></nav>
           <h1 class="h-hero"><span class="line">A cave of clay,</span><span class="line">a well of light<span class="dot">.</span></span></h1>
           <p class="lede rise">From the street it looks carved rather than built. Inside, sculpted pillars rise to a round stained-glass skylight, and a narrow stair climbs through walls of raw earth to the hall.</p>
           <div class="hero-cta rise"><a class="btn btn-primary magnetic" href="#/seats/preview" data-cursor="Sit"><span>Try a seat in 3D</span><svg class="arrow-ne" viewBox="0 0 16 16"><path d="M4 12L12 4M5 4h7v7" /></svg></a></div>
@@ -613,7 +614,7 @@
     <!-- ============================================================ VISIT -->
     <section class="view page view-visit" data-view="visit" hidden>
       <header class="page-head">
-        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">Visit</span></nav>
+        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Home</a><span aria-current="page">Visit</span></nav>
         <h1 class="h-page" data-split>Visit</h1>
       </header>
       <div class="visit">
