@@ -1279,3 +1279,22 @@ body[data-view="seats"] .cookie { display: none; }
 .marquee { background: var(--ink); }
 .marquee-track .si { font-family: var(--sinhala); font-weight: 600; font-size: 0.7em; letter-spacing: 0; }
 .marquee-track .ol { color: var(--ink); -webkit-text-stroke: 2.6px rgba(239, 230, 214, 0.55); paint-order: stroke fill; }
+
+/* breadcrumbs: Foyer (home, with a house icon) › section › page */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 18px; font: 600 11px/1.4 var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); }
+.crumbs a { display: inline-flex; align-items: center; gap: 6px; color: var(--paper); text-decoration: none; opacity: 0.8; transition: opacity 0.2s, color 0.2s; }
+.crumbs a:hover { opacity: 1; color: var(--red); }
+.crumbs a + *::before, .crumbs a + span::before { content: '/'; margin-right: 10px; color: var(--dim); }
+.crumbs .ic { width: 14px; height: 14px; stroke-width: 2; margin-top: -1px; }
+.crumbs span[aria-current] { color: var(--muted); }
+.ev-detail .crumbs { margin-bottom: 22px; }
+.ev-detail .crumbs span[aria-current] { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-theatre .hero-cta { margin-top: 30px; }
+
+/* the free preview: no counts, prices or removing; the bar offers the season instead */
+body.preview .dock-count, body.preview .dock-total, body.preview #btnRemoveSeat, body.preview .legend-states { display: none; }
+body.preview .dock .chips-empty { white-space: normal; }
+.crumbs a + *::before, .crumbs a + span::before { color: rgba(239, 230, 214, 0.45); }
+.crumbs span[aria-current] { color: rgba(239, 230, 214, 0.62); }
+body.preview .dock .btn > span { display: inline; }
+body.preview .dock .btn { padding: 0 22px; white-space: nowrap; }

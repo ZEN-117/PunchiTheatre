@@ -151,7 +151,7 @@ export function renderEvent(id) {
     <div class="ev-hero">
       <figure class="ev-poster">${e.sample ? '<span class="bill-sample">Sample listing</span>' : ''}<img src="${esc(art(e))}" alt="${esc(e.title)}" /></figure>
       <div class="ev-detail">
-        <a class="back" href="#/whats-on">${ic('back')}<span>What’s on</span></a>
+        <nav class="crumbs" aria-label="You are here"><a href="#/">${ic('home')}Foyer</a><a href="#/whats-on">What’s on</a><span aria-current="page">${esc(e.title)}</span></nav>
         <p class="kicker">${esc(e.category)}</p>
         <h1 class="ev-title" data-split>${esc(e.title)}</h1>
         ${e.company ? `<p class="ev-company">${esc(e.company)}</p>` : ''}

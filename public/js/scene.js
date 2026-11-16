@@ -896,7 +896,9 @@ export class Venue {
     const boothFrame = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 1.7), M.wood);
     boothFrame.position.set(HALL_X - 0.02, y0 + 1.6, BACK_Z - 1.6);
     g.add(boothFrame, booth);
-    this.lampAt(-HALL_X + 0.1, y0 + 1.5, BACK_Z - 1.0, 0.7, g);
+    const lamp = this.lampAt(-HALL_X + 0.1, y0 + 1.5, BACK_Z - 1.0, 0.7, g);
+    // fixed to the side walls, which the seat map doesn't show: hidden there so they don't float in mid-air
+    this.wallBits = [booth, boothFrame, lamp];
   }
 
   buildSeats() {
@@ -995,6 +997,7 @@ export class Venue {
     this.key.intensity = (this.key.userData.base ??= this.key.intensity) * (1 - 0.85 * e);
     for (const l of this.house) l.intensity = (l.userData.base ??= l.intensity) * (1 - 0.7 * e);
     this.roof.visible = e < 0.98;
+    for (const o of this.wallBits || []) o.visible = e < 0.5;
     this.backWall.visible = e < 0.5;
     this.refreshSpots();
   }

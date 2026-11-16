@@ -60,6 +60,15 @@ const linesTotal = (lines) => lines.reduce((n, l) => n + l.qty * l.price, 0);
 const linesText = (lines) => (lines || []).map((l) => `${l.qty} × ${l.name}`).join(' · ');
 const bookedText = (b) => (b.show?.seated === false || !b.seats?.length ? `${b.quantity} ${b.quantity === 1 ? 'place' : 'places'}` : sortSeats(b.seats, b.show).map((id) => shortSeat(id, b.show)).join(', '));
 // The seat map colours chairs by how good the view is (Best → Good); each tier is one price zone, plus the side seats
+const ZONE_NAME = { front: 'Front rows', downstairs: 'Downstairs', balcony: 'Balcony' };
+const HALL = { layout: 'punchi' }; // the theatre's own seating, for the free preview (no show)
+let previewing = false; // the free 3D preview (#/seats/preview): no show, no booking
+function previewLegend() {
+  const first = {};
+  for (const s of layoutOf(HALL).seats) first[seatView(s).view] ??= s;
+  return ['Best', 'Excellent', 'Good', 'Side view'].filter((v) => first[v]).map((v) =>
+    `<span><i style="background:${VIEW_COLOR[VIEW_KEY[v]]}"></i><b>${esc(v)}</b><em>${esc(v === 'Side view' ? 'Angled, by the stage' : ZONE_NAME[first[v].zone] || '')}</em></span>`).join('');
+}
 function tierLegend(show) {
   const seats = layoutOf(show).seats;
   const rows = show.zones.map((z) => {
@@ -164,6 +173,10 @@ document.addEventListener('pointerdown', (e) => {
   if (phone.matches && !minimap.classList.contains('collapsed') && !minimap.contains(e.target)) setMapOpen(false);
 });
 function syncPlan() {
+  if (previewing) {
+    plan.setLayout(layoutOf(HALL));
+    return plan.update({ unavailable: new Set(), selected: new Set(), current: document.body.classList.contains('seatview') ? venue?.current : null });
+  }
   if (!state.show?.seated) return;
   plan.setLayout(layoutOf(state.show));
   plan.update({ unavailable: new Set(state.unavailable), selected: new Set(state.selected), current: document.body.classList.contains('seatview') ? venue?.current : null });
@@ -184,7 +197,7 @@ function parse() {
 async function route() {
   let { view, param } = parse();
   // guards for the ticket flow
-  if (view === 'seats' && !state.show?.seated) return go(state.show ? 'details' : 'whats-on');
+  if (view === 'seats' && param !== 'preview' && !state.show?.seated) return go(state.show ? 'details' : 'whats-on');
   if (view === 'details' && !(state.show && (state.show.seated ? state.selected.length : state.show.onSale))) return go(state.show?.seated ? 'seats' : 'whats-on');
   if (view === 'payment' && !(state.booking && ['awaiting_payment', 'rejected'].includes(state.booking.status))) return go(state.selected.length ? 'details' : 'whats-on');
   if (view === 'done' && !state.booking) return go('');
@@ -200,7 +213,7 @@ async function route() {
       v.hidden = !on;
       v.classList.toggle('in', false);
     });
-    $$('.nav-links a').forEach((a) => a.classList.toggle('on', a.dataset.nav === view || (a.dataset.nav === 'events' && view === 'event') || (a.dataset.nav === 'hire' && view === 'hirestatus')));
+    $$('.nav-links a').forEach((a) => a.classList.toggle('on', a.dataset.nav === view || (a.dataset.nav === 'events' && view === 'event') || (a.dataset.nav === 'hire' && view === 'hirestatus') || (a.dataset.nav === 'theatre' && view === 'seats' && param === 'preview')));
     closeMenu();
     lockScroll(view === 'seats');
     if (!(FLOW.has(view) && FLOW.has(prev))) scrollTop();
@@ -230,25 +243,43 @@ const ENTER = {
   },
   events() { renderEvents(); },
   event(id) { renderEvent(id); },
-  async seats(_p, prev) {
+  async seats(param, prev) {
+    // #/seats/preview: the same 3D hall and seat plan with no show behind it: sit in any chair to see the view;
+    // no prices, availability or booking
+    previewing = param === 'preview';
+    document.body.classList.toggle('preview', previewing);
     const s = state.show;
-    $('#seatsShow').textContent = s.full || s.title;
-    $('#seatsWhen').textContent = `${fmt(s.startsAt, { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(s.startsAt)}`;
-    $('#seatsBack').href = `#/event/${encodeURIComponent(s.eventId)}`;
-    $('#zoneLegend').innerHTML = tierLegend(s);
+    if (previewing) {
+      $('#seatsShow').textContent = 'Try any seat';
+      $('#seatsWhen').textContent = 'Free preview · no booking';
+      $('#seatsBack').href = '#/theatre';
+      $('#seatsBack').setAttribute('aria-label', 'Back to the theatre');
+      $('#zoneLegend').innerHTML = previewLegend();
+    } else {
+      $('#seatsShow').textContent = s.full || s.title;
+      $('#seatsWhen').textContent = `${fmt(s.startsAt, { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(s.startsAt)}`;
+      $('#seatsBack').href = `#/event/${encodeURIComponent(s.eventId)}`;
+      $('#seatsBack').setAttribute('aria-label', 'Back to the event');
+      $('#zoneLegend').innerHTML = tierLegend(s);
+    }
     document.body.classList.remove('seatview');
     await startVenue();
-    venue?.setLayout(layoutOf(s));
-    venue?.setSelected(state.selected);
+    venue?.setLayout(previewing ? layoutOf(HALL) : layoutOf(s));
+    venue?.setSelected(previewing ? [] : state.selected);
+    if (previewing) { state.unavailable = []; venue?.setAvailability([]); }
     venue?.openCurtain(true);
     flashHint();
     if (prev !== 'seats') venue?.enterTop();
     renderDock();
-    await refreshSeats();
-    const poll = setInterval(refreshSeats, 12000);
+    let poll = 0;
+    if (!previewing) {
+      await refreshSeats();
+      poll = setInterval(refreshSeats, 12000);
+    }
     leaveHandlers.push(() => {
       clearInterval(poll);
-      document.body.classList.remove('seatview');
+      previewing = false;
+      document.body.classList.remove('seatview', 'preview');
       showTooltip(null);
     });
   },
@@ -351,6 +382,7 @@ async function refreshSeats() {
 }
 const isFree = (id) => !state.unavailable.includes(id);
 function handleSeatClick(id, source) {
+  if (previewing) { viewSeat(id); if (source === 'mini') showTooltip(null); return; }
   const max = state.config.maxSeats;
   if (state.selected.includes(id)) {
     if (venue?.current === id && document.body.classList.contains('seatview')) return toast(`You’re already sitting in ${shortSeat(id)}`);
@@ -392,19 +424,33 @@ function removeSeat(id, { quiet = false } = {}) {
 }
 function fillSeatCard(id) {
   const info = venue?.seatInfo(id);
+  if (previewing) {
+    const seat = layoutOf(HALL).seatById.get(id);
+    $('#scName').textContent = seatLabel(id, HALL);
+    $('#scDist').textContent = info ? `${info.distance.toFixed(1)} m` : '';
+    $('#scPrice').textContent = seat?.section ? 'By the stage' : ZONE_NAME[seat?.zone] || '';
+    $('#scZone').textContent = 'free preview';
+  } else {
   $('#scName').textContent = seatLabel(id);
   $('#scDist').textContent = info ? `${info.distance.toFixed(1)} m` : '';
   const alt = state.show?.altLabel ? zoneInfo(zoneOf(id))?.altPrice : null;
   $('#scPrice').textContent = alt != null ? `${money(seatPrice(id))} · ${state.show.altLabel} ${money(alt)}` : money(seatPrice(id));
   $('#scZone').textContent = zoneInfo(zoneOf(id))?.name || '';
+  }
   const badge = $('#scView');
   const view = info?.view || 'Good';
   badge.textContent = view === 'Side view' ? 'Side view' : `${view} view`;
   badge.className = 'badge ' + ({ Best: '', Excellent: 'excellent', Good: 'good' }[view] ?? 'side');
 }
 function renderDock() {
-  const n = state.selected.length;
   syncPlan();
+  $('#btnToDetails span').textContent = previewing ? 'See what’s on' : 'Continue';
+  if (previewing) {
+    $('#btnToDetails').disabled = false;
+    $('#dockChips').innerHTML = '<span class="chips-empty">Every chair, free to try. Pick a show to book.</span>';
+    return;
+  }
+  const n = state.selected.length;
   $('#dockCount').textContent = n;
   $('#dockTotal').textContent = money(linesTotal(ticketLines()));
   $('#btnToDetails').disabled = n === 0;
@@ -429,13 +475,21 @@ function flashHint() {
 $('#btnBackMap').addEventListener('click', backToMap);
 $('#btnFullMap').addEventListener('click', backToMap);
 $('#btnRemoveSeat').addEventListener('click', () => venue?.current && removeSeat(venue.current));
-$('#btnToDetails').addEventListener('click', () => go('details'));
+$('#btnToDetails').addEventListener('click', () => go(previewing ? 'whats-on' : 'details'));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && state.view === 'seats') backToMap();
 });
 const tip = $('#tooltip');
 function showTooltip(id, x, y) {
   if (!id || state.view !== 'seats') return tip.classList.remove('show');
+  if (previewing) {
+    const seat = layoutOf(HALL).seatById.get(id);
+    tip.innerHTML = `<b>${seatLabel(id, HALL)}</b>${esc(seat ? seatView(seat).view : '')} view · tap to sit`;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
+    tip.classList.add('show');
+    return;
+  }
   const taken = !isFree(id) && !state.selected.includes(id);
   const status = state.selected.includes(id) ? '<span class="t-sel">In your selection</span>'
     : taken ? '<span class="t-taken">Taken</span>' : `${esc(zoneInfo(zoneOf(id))?.name || '')} · ${esc(zonePriceText(zoneInfo(zoneOf(id))))}`;

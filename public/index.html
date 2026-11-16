@@ -54,6 +54,7 @@
     <symbol id="i-seat" viewBox="0 0 24 24"><path d="M6 11V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M4 11h16v5H4zM6 16v4M18 16v4" /></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z" /></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16" /></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
@@ -88,7 +89,7 @@
   <div class="wipe" id="wipe" aria-hidden="true"><i></i><b>PUNCHI THEATRE<em>.</em></b></div>
 
   <header class="nav" id="nav">
-    <a class="brand" href="#/" aria-label="Namel Malini Punchi Theatre, home"><span class="wordmark"><span>PUNCHI</span> <span>THEATRE<i>.</i></span></span></a>
+    <a class="brand" href="#/" aria-label="Namel Malini Punchi Theatre, back to the foyer (home)" title="Back to the foyer"><span class="wordmark"><span>PUNCHI</span> <span>THEATRE<i>.</i></span></span></a>
     <span class="nav-rule" aria-hidden="true"></span>
     <nav class="nav-links" aria-label="Main">
       <a href="#/whats-on" data-nav="events">What’s on</a>
@@ -177,7 +178,7 @@
             <a class="btn btn-primary magnetic" href="#/theatre" data-cursor="Enter"><span>Explore the theatre</span><svg class="arrow-ne" viewBox="0 0 16 16"><path d="M4 12L12 4M5 4h7v7" /></svg></a>
             <a class="btn-line" href="#/whats-on">Upcoming performances</a>
           </div>
-          <a class="find-view rise" href="#/whats-on" data-cursor="Choose">
+          <a class="find-view rise" href="#/seats/preview" data-cursor="Try">
             <p class="kicker rule">Find your view</p>
             <span class="fv-grid" id="fvGrid" aria-hidden="true"></span>
           </a>
@@ -235,7 +236,7 @@
           <p class="kicker"><span class="idx">04</span>See before you sit</p>
           <h2 class="h-sec" data-split>Sit anywhere before you book.</h2>
           <p class="prose">This is row K of the balcony. Our seat map is the real room in 3D: pick any chair and you see the stage exactly as you will on the night.</p>
-          <a class="btn btn-primary magnetic" href="#/whats-on" data-cursor="Book"><span>Choose a show</span><svg class="arrow-ne" viewBox="0 0 16 16"><path d="M4 12L12 4M5 4h7v7" /></svg></a>
+          <a class="btn btn-primary magnetic" href="#/seats/preview" data-cursor="Sit"><span>Try a seat</span><svg class="arrow-ne" viewBox="0 0 16 16"><path d="M4 12L12 4M5 4h7v7" /></svg></a>
         </div>
       </section>
 
@@ -255,7 +256,7 @@
     <!-- ============================================================ WHAT'S ON -->
     <section class="view page view-events" data-view="events" hidden>
       <header class="page-head">
-        <p class="kicker">The season</p>
+        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">What’s on</span></nav>
         <h1 class="h-page" data-split>What’s on</h1>
         <div class="filters">
           <div class="chips-row" id="catFilter" role="tablist" aria-label="Filter by kind"></div>
@@ -418,7 +419,7 @@
     <!-- ============================================================ MY BOOKINGS -->
     <section class="view page view-track" data-view="track" hidden>
       <header class="page-head">
-        <p class="kicker">Your stub drawer</p>
+        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">My bookings</span></nav>
         <h1 class="h-page" data-split>My bookings</h1>
       </header>
       <div class="trk">
@@ -459,7 +460,7 @@
     <section class="view page view-hire" data-view="hire" hidden>
       <div class="hero hero-hire">
         <div class="hero-copy">
-          <p class="kicker rise">Venue hire</p>
+          <nav class="crumbs rise" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">Venue hire</span></nav>
           <h1 class="h-hero"><span class="line">Stand where</span><span class="line">they stood<span class="dot">.</span></span></h1>
           <p class="lede rise">This is the view from our stage. A 202-seat house that feels full at forty, a wooden floor with history in its scuffs, and a lighting rig ready to go. Rehearse, premiere or run for a week.</p>
           <div class="hero-cta rise"><button class="btn btn-primary magnetic" type="button" data-scroll-to="#hireBuilder"><span>Check dates</span><svg><use href="#i-arrow" /></svg></button><button class="btn btn-ghost magnetic" type="button" data-scroll-to="#hireSpecs"><span>Technical specs</span></button></div>
@@ -560,9 +561,10 @@
     <section class="view page view-theatre" data-view="theatre" hidden>
       <div class="hero hero-theatre">
         <div class="hero-copy">
-          <p class="kicker rise">The theatre</p>
+          <nav class="crumbs rise" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">The theatre</span></nav>
           <h1 class="h-hero"><span class="line">A cave of clay,</span><span class="line">a well of light<span class="dot">.</span></span></h1>
           <p class="lede rise">From the street it looks carved rather than built. Inside, sculpted pillars rise to a round stained-glass skylight, and a narrow stair climbs through walls of raw earth to the hall.</p>
+          <div class="hero-cta rise"><a class="btn btn-primary magnetic" href="#/seats/preview" data-cursor="Sit"><span>Try a seat in 3D</span><svg class="arrow-ne" viewBox="0 0 16 16"><path d="M4 12L12 4M5 4h7v7" /></svg></a></div>
         </div>
       </div>
       <section class="sec sec-story">
@@ -611,7 +613,7 @@
     <!-- ============================================================ VISIT -->
     <section class="view page view-visit" data-view="visit" hidden>
       <header class="page-head">
-        <p class="kicker">Plan your evening</p>
+        <nav class="crumbs" aria-label="You are here"><a href="#/"><svg class="ic"><use href="#i-home" /></svg>Foyer</a><span aria-current="page">Visit</span></nav>
         <h1 class="h-page" data-split>Visit</h1>
       </header>
       <div class="visit">
