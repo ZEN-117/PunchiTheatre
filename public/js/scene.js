@@ -1409,7 +1409,8 @@ export class Venue {
   // ---------------------------------------------------------------- loop
   applyQuality() {
     const dpr = window.devicePixelRatio || 1;
-    this.renderer.setPixelRatio(this.quality === 0 ? 0.6 : Math.min(dpr, this.quality === 1 ? 1.5 : 1.75));
+    // phones draw the hall at 1x: it sits behind a veil and type, and every extra pixel is GPU time taken from scrolling
+    this.renderer.setPixelRatio(this.quality === 0 ? 0.6 : Math.min(dpr, this.quality === 1 ? 1 : 1.75));
     // fewer real lights and no shadows when the GPU is struggling: the house lamps keep their glow sprites
     if (this.quality < 2) {
       for (const l of this.house.slice(2)) l.visible = false;
@@ -1448,6 +1449,14 @@ export class Venue {
   }
 
   tick() {
+    // phones and slow GPUs: 30 frames a second is plenty for a slow camera glide, and halves the GPU's work,
+    // leaving the phone free to scroll the page smoothly
+    // (only for the background views: the seat map and seat view stay at full rate while you drag them)
+    if (this.quality < 2 && (this.mode === 'intro' || this.mode === 'pose')) {
+      const now = performance.now();
+      if (now - (this.lastDraw || 0) < 30) return;
+      this.lastDraw = now;
+    }
     const now = performance.now();
     const still = this.quality === 0;
     if (still && now - this.perf.last < 100) return;

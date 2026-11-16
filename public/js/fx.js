@@ -225,6 +225,8 @@ let storyVenue = () => null;
 let pins = [];
 
 export function layoutPins(root = document) {
+  storyCache = null;
+  for (const el of $$('[data-drift]')) el._travel = undefined;
   pins = $$('.pin', root).map((sec) => {
     const rail = $('.rail', sec);
     const bar = $('.pin-progress i', sec);
@@ -252,58 +254,80 @@ export function buildChapters(view) {
   };
 }
 
+// the elements the loop moves, looked up once per page (not on every scroll frame)
+let storyCache = null;
+export function refreshStory() { storyCache = null; }
+function storyEls(active) {
+  if (storyCache?.active === active) return storyCache;
+  const home = active?.classList.contains('view-home') ? active : null;
+  storyCache = {
+    active,
+    cams: home ? $$('[data-cam]', home) : [],
+    chapters: home ? $$('[data-chapter]', home) : [],
+    links: $$('#chapters a'),
+    speed: active ? $$('[data-speed]', active) : [],
+    drift: active ? $$('[data-drift]', active) : [],
+    clay: active ? $$('.sec-clay', active) : [],
+  };
+  return storyCache;
+}
+
+// One pass per frame: every position is read first, then every element is moved. Reading a box after a write
+// would make the browser lay the page out again for each element ("layout thrashing"), the classic cause of
+// janky scrolling on phones.
 function storyFrame() {
-  const view = $('.view-home:not([hidden])');
-  const vc = innerHeight / 2;
-  if (view) {
-    // camera chapters
-    const cams = $$('[data-cam]', view).map((el) => {
-      const r = el.getBoundingClientRect();
-      return { name: el.dataset.cam, c: r.top + r.height / 2 };
-    });
-    const v = storyVenue();
-    if (v && cams.length) {
-      let a = cams[0], b = cams[0], t = 0;
-      if (vc >= cams[cams.length - 1].c) a = b = cams[cams.length - 1];
-      else if (vc > cams[0].c) {
-        for (let i = 0; i < cams.length - 1; i++) {
-          if (vc >= cams[i].c && vc <= cams[i + 1].c) {
-            a = cams[i]; b = cams[i + 1];
-            t = (vc - a.c) / (b.c - a.c);
-            break;
-          }
-        }
-      }
-      v.setStory(a.name, b.name, t);
-    }
-    // chapter index
-    const secs = $$('[data-chapter]', view);
-    let on = 0;
-    secs.forEach((s, i) => { if (s.getBoundingClientRect().top < vc) on = i; });
-    $$('#chapters a').forEach((a, i) => a.classList.toggle('on', i === on));
-  }
-  if (calm) return;
   const active = $('.view:not([hidden])');
-  if (!active) return;
-  for (const el of $$('[data-speed]', active)) {
-    const r = el.getBoundingClientRect();
-    if (r.bottom < -200 || r.top > innerHeight + 200) continue;
+  const E = storyEls(active);
+  const vh = innerHeight, vc = vh / 2;
+  // ---- read
+  const cams = E.cams.map((el) => { const r = el.getBoundingClientRect(); return { name: el.dataset.cam, c: r.top + r.height / 2 }; });
+  let on = 0;
+  E.chapters.forEach((s, i) => { if (s.getBoundingClientRect().top < vc) on = i; });
+  const moving = calm ? null : {
+    speed: E.speed.map((el) => el.getBoundingClientRect()),
+    drift: E.drift.map((el) => {
+      const r = el.parentElement.getBoundingClientRect();
+      // how far the line must slide so its end comes fully into view (measured once; again after a resize)
+      el._travel ??= Math.max(0, el.scrollWidth - el.parentElement.clientWidth + innerWidth * 0.08);
+      return r;
+    }),
+    clay: E.clay.map((el) => el.getBoundingClientRect()),
+    pins: pins.filter((p) => p.sec.isConnected && !p.sec.closest('[hidden]')).map((p) => [p, p.sec.getBoundingClientRect()]),
+  };
+  // ---- write
+  const v = storyVenue();
+  if (v && cams.length) {
+    let a = cams[0], b = cams[0], t = 0;
+    if (vc >= cams[cams.length - 1].c) a = b = cams[cams.length - 1];
+    else if (vc > cams[0].c) {
+      for (let i = 0; i < cams.length - 1; i++) {
+        if (vc >= cams[i].c && vc <= cams[i + 1].c) { a = cams[i]; b = cams[i + 1]; t = (vc - a.c) / (b.c - a.c); break; }
+      }
+    }
+    v.setStory(a.name, b.name, t);
+  }
+  if (E.chapters.length) E.links.forEach((l, i) => l.classList.toggle('on', i === on));
+  if (!moving) return;
+  E.speed.forEach((el, i) => {
+    const r = moving.speed[i];
+    if (r.bottom < -200 || r.top > vh + 200) return;
     el.style.transform = `translate3d(0, ${((r.top + r.height / 2 - vc) * Number(el.dataset.speed)).toFixed(1)}px, 0)`;
-  }
-  for (const el of $$('[data-drift]', active)) {
-    const r = el.parentElement.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) continue;
-    el.style.transform = `translate3d(${((r.top - innerHeight) * Number(el.dataset.drift)).toFixed(1)}px, 0, 0)`;
-  }
-  for (const el of $$('.sec-clay', active)) {
-    const r = el.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) continue;
+  });
+  // the outlined words slide from their first word to their last while the band crosses the screen
+  E.drift.forEach((el, i) => {
+    const r = moving.drift[i];
+    if (r.bottom < 0 || r.top > vh) return;
+    // starts as the band rises into view, finishes (the whole line read) once it reaches the top 15% of the screen
+    const p = clamp((vh - r.top) / (vh * 0.85), 0, 1);
+    el.style.transform = `translate3d(${(-p * el._travel).toFixed(1)}px, 0, 0)`;
+  });
+  E.clay.forEach((el, i) => {
+    const r = moving.clay[i];
+    if (r.bottom < 0 || r.top > vh) return;
     el.style.setProperty('--bgy', `${(r.top * -0.18).toFixed(1)}px`);
-  }
-  for (const p of pins) {
-    if (!p.sec.isConnected || p.sec.closest('[hidden]')) continue;
-    const r = p.sec.getBoundingClientRect();
-    const k = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+  });
+  for (const [p, r] of moving.pins) {
+    const k = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
     p.rail.style.transform = `translate3d(${(-k * p.travel).toFixed(1)}px, 0, 0)`;
     p.bar?.style.setProperty('--p', k.toFixed(4));
   }

@@ -1241,3 +1241,33 @@ body.ready .ld-center { transform: translateY(40px); opacity: 0; transition: tra
 @media (min-width: 641px) and (max-width: 1100px) {
   .packages > :last-child:nth-child(odd), .specs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* phones: the nav's buttons sit flush right (on desktop the centred links push them there) */
+@media (max-width: 900px) { .nav-actions { margin-left: auto; } }
+
+/* Outlined display type. Inter Tight is a variable font whose letters are built from overlapping shapes, and a
+   text stroke traces every shape, so stray lines showed inside the letters. The drift band paints the stroke
+   under a fill in the band's own colour, which hides the inner lines; the big number over the 3D hall becomes a
+   faint solid instead. */
+.drift-band .drift { color: var(--ink); -webkit-text-stroke: 2px rgba(239, 230, 214, 0.42); paint-order: stroke fill; }
+.chapter .big-num { color: rgba(239, 230, 214, 0.1); -webkit-text-stroke: 0; }
+
+/* Phones and tablets: no live background blur (with the 3D hall moving behind it, the blur is redone on every
+   frame), and no animated film grain. Panels get a touch more opacity instead. */
+@media (hover: none), (max-width: 900px) {
+  .grain { display: none; }
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  :root { --surface: rgba(19, 16, 16, 0.93); }
+  .nav.solid { background: rgba(11, 9, 8, 0.95); }
+  .panel-glass, .sv-card, .hero-now, .minimap, .hint { background-color: rgba(19, 16, 16, 0.93); }
+}
+.drift-band .drift { -webkit-text-stroke: 2.6px rgba(239, 230, 214, 0.55); }
+/* menu heading in the house style: small spaced capitals, muted, with the red index numbers below doing the colour */
+.pg-kicker { font: 600 11px/1 var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--muted); }
+/* the cookie note is information only: it stays out of the full-screen seat map, where it would cover the booking
+   bar and the seat card, and shows on the other pages until it's dismissed */
+body[data-view="seats"] .cookie { display: none; }
+@media (max-width: 560px) { .cookie { left: var(--gutter); right: var(--gutter); max-width: none; } }
+/* sign-in prompt: the buttons keep their labels on one line; on phones they share a row under the text */
+.as-actions .btn { white-space: nowrap; }
+@media (max-width: 560px) { .as-actions { margin-left: 0; width: 100%; } .as-actions .btn { flex: 1; justify-content: center; } }
