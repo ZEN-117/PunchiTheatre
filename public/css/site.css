@@ -1324,3 +1324,7 @@ body.preview .dock .btn { padding: 0 22px; white-space: nowrap; }
 @media (max-width: 1360px) { .nav-links { gap: 6px; } .nav-rule { max-width: 60px; } }
 @media (max-width: 1360px) { .nav-rule { display: none; } }
 @media (max-width: 1300px) { .nav-book { display: none; } }
+/* the big headings reach up into the row above (room for ascenders), so they must not take the pointer from it:
+   the breadcrumbs sit above them, and the display type itself ignores the pointer (it is not interactive) */
+.crumbs { position: relative; z-index: 2; }
+.h-hero .line, [data-split] .w { pointer-events: none; }
