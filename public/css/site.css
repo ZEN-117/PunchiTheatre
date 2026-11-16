@@ -267,7 +267,6 @@ body.no3d main, body.solid-page main { background: var(--bg); }
 /* marquee */
 .marquee { overflow: hidden; padding: 26px 0; background: var(--clay); color: var(--ink); position: relative; z-index: 2; transform: rotate(-1.4deg); margin: -10px -20px; }
 .marquee-track { display: flex; gap: 40px; width: max-content; animation: marquee 32s linear infinite; font: 700 clamp(30px, 4vw, 54px)/1 var(--serif); white-space: nowrap; }
-.marquee-track span:nth-child(4n + 1) { font-family: var(--sinhala); font-weight: 600; font-size: 0.8em; }
 .marquee-track i { font-style: normal; color: var(--velvet); }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
@@ -1086,8 +1085,6 @@ body[data-view='home'].ready .chapters { opacity: 1; pointer-events: auto; }
 /* ---- big moving words */
 .marquee { background: transparent; color: var(--paper); transform: none; margin: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 30px 0; }
 .marquee-track { font: 800 clamp(48px, 7vw, 120px)/1 var(--serif); letter-spacing: -0.05em; gap: 56px; }
-.marquee-track span:nth-child(4n + 1) { font-size: 0.7em; }
-.marquee-track span:nth-child(4n + 3) { color: transparent; -webkit-text-stroke: 1px rgba(239, 230, 214, 0.55); }
 .marquee-track i { color: var(--red); font-size: 0.5em; }
 .drift { display: block; white-space: nowrap; will-change: transform; }
 
@@ -1275,3 +1272,10 @@ body[data-view="seats"] .cookie { display: none; }
    are never cut off, and pull the next line back up so the spacing stays the same */
 .h-hero .line { padding-bottom: 0.22em; margin-bottom: -0.16em; }
 [data-split] .w { padding-bottom: 0.24em; margin-bottom: -0.24em; }
+
+/* marquee: a solid band (crisp type, nothing for the 3D to show through); words styled by name, not by position
+   (the red dots count as children too, so position rules caught the wrong words); the outline drawn under a fill
+   in the band's colour so the variable font's overlapping shapes don't show as stray lines */
+.marquee { background: var(--ink); }
+.marquee-track .si { font-family: var(--sinhala); font-weight: 600; font-size: 0.7em; letter-spacing: 0; }
+.marquee-track .ol { color: var(--ink); -webkit-text-stroke: 2.6px rgba(239, 230, 214, 0.55); paint-order: stroke fill; }
