@@ -4,6 +4,7 @@ import { $, $$, esc, ic, state, store, api, money, fmtDate, todayKey, toast, go,
 import { estimate, slotsOf } from '../shared/hire.js';
 import { validateName, validatePhone, validateEmailRequired } from '../shared/validate.js';
 import { reveal, scrollToEl } from './fx.js';
+import { confirmBox } from '../shared/dialog.js';
 
 const H = () => state.config.settings.hire;
 const req = { dates: [], packageId: null, addons: [] };
@@ -339,7 +340,7 @@ function drawStatus(h) {
     const drop = e.target.closest('.drop');
     if (drop) return $('input', drop).click();
     if (e.target.closest('[data-hcancel]')) {
-      if (!confirm('Cancel this request and release the dates?')) return;
+      if (!(await confirmBox({ kicker: `Venue hire · ${h.ref}`, title: 'Cancel this request?', message: 'Your dates are released for others to book.', confirm: 'Cancel request', cancel: 'Keep it', danger: true }))) return;
       try {
         await api(`/api/hire/${h.ref}/cancel`, { method: 'POST', headers: h.accessKey ? { 'X-Access-Key': h.accessKey } : {} });
         toast('Request cancelled');

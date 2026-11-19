@@ -1,6 +1,7 @@
 // Box office additions for the theatre: events with posters, venue hire (quotes, deposits, balances),
 // the calendar with closures, the payments ledger, and the hire rate card. Loaded by admin.js.
 import { estimate } from '/shared/hire.js';
+import { confirmBox, promptBox, choiceBox } from '/shared/dialog.js';
 
 export function initVenue(ctx) {
   const { $, $$, esc, api, toast, money, fmtDate, ago, openDrawer, closeDrawer, refresh } = ctx;
@@ -155,7 +156,7 @@ export function initVenue(ctx) {
       const okB = e.target.closest('[data-pay-ok]'), noB = e.target.closest('[data-pay-no]');
       if (!okB && !noB) return;
       let note = '';
-      if (noB) { note = prompt('Reason shown to the hirer:', 'We could not match this transfer to our account.'); if (note === null) return; }
+      if (noB) { note = await promptBox({ kicker: `Hire ${h.ref}`, title: 'Why are you rejecting this receipt?', message: 'The hirer sees this reason and can upload a new one.', value: 'We could not match this transfer to our account.', confirm: 'Reject receipt', required: true }); if (note === null) return; }
       try {
         await api(`/hires/${h.ref}/payments/${(okB || noB).dataset[okB ? 'payOk' : 'payNo']}`, { method: 'POST', body: { accept: !!okB, note } });
         toast(okB ? 'Payment accepted' : 'Receipt rejected');
@@ -183,7 +184,9 @@ export function initVenue(ctx) {
         } else {
           let note = '';
           if (act === 'declined' || act === 'cancelled') {
-            note = prompt(act === 'declined' ? 'Reason (shown in the history):' : 'Cancel this booking and release the dates? Reason:', '');
+            note = await promptBox(act === 'declined'
+              ? { kicker: `Hire ${h.ref}`, title: 'Decline this request?', message: 'The dates are released and the hirer is told by email. Add a reason for them (optional).', placeholder: 'e.g. The theatre is closed that week', confirm: 'Decline request' }
+              : { kicker: `Hire ${h.ref}`, title: 'Cancel this booking?', message: 'The dates are released and the hirer is told by email. Add a reason (optional).', placeholder: 'Reason', confirm: 'Cancel booking', cancel: 'Keep it' });
             if (note === null) return;
           }
           await api(`/hires/${h.ref}/status`, { method: 'POST', body: { status: act, note } });
@@ -261,18 +264,18 @@ export function initVenue(ctx) {
     const cl = e.target.closest('[data-closure]');
     try {
       if (cl) {
-        if (!confirm('Remove this closure and open the day for hire again?')) return;
+        if (!(await confirmBox({ title: 'Open this day again?', message: 'The closure is removed and the day can be hired again.', confirm: 'Remove closure' }))) return;
         await api(`/closures/${cl.dataset.closure}`, { method: 'DELETE' });
         toast('Closure removed');
         return ctx.loadCalendar();
       }
       const cell = e.target.closest('[data-day]');
       if (!cell) return;
-      const reason = prompt(`Block ${day(cell.dataset.day, { weekday: 'long', day: 'numeric', month: 'long' })} for hire? Reason (e.g. Maintenance, Own production):`, 'Not available');
+      const when = day(cell.dataset.day, { weekday: 'long', day: 'numeric', month: 'long' });
+      const reason = await promptBox({ kicker: 'Block a day', title: `Block ${when} for hire?`, message: 'Hirers see the day as unavailable. The reason is for the box office (e.g. maintenance, our own production).', value: 'Not available', confirm: 'Next', required: true });
       if (reason === null) return;
-      const which = prompt('Which sessions? Type day, evening or both:', 'both');
-      if (which === null) return;
-      const slots = /day|morn/i.test(which) && !/both/i.test(which) ? ['morning'] : /eve/i.test(which) && !/both/i.test(which) ? ['evening'] : ['morning', 'evening'];
+      const slots = await choiceBox({ kicker: 'Block a day', title: 'Which sessions?', message: when, choices: [{ value: ['morning', 'evening'], label: 'The whole day' }, { value: ['morning'], label: 'Day session only' }, { value: ['evening'], label: 'Evening session only' }] });
+      if (slots === null) return;
       await api('/closures', { method: 'POST', body: { date: cell.dataset.day, slots, reason } });
       toast('Day blocked');
       ctx.loadCalendar();
@@ -399,7 +402,7 @@ export function initVenue(ctx) {
         return ctx.loadEvents();
       }
       if (e.target.closest('[data-edel]')) {
-        if (!confirm(`Delete “${ev.title}” and all its performances?`)) return;
+        if (!(await confirmBox({ title: `Delete “${ev.title}”?`, message: 'The event and all its performances disappear from the site. This can’t be undone.', confirm: 'Delete event', danger: true }))) return;
         await api(`/events/${id}`, { method: 'DELETE' });
         toast('Event deleted');
         ctx.loadShowsTab();

@@ -1,5 +1,9 @@
 import { getLayout } from '/shared/layout.js';
 import { initVenue } from '/admin/venue.js';
+import { confirmBox, promptBox, themeFormChecks } from '/shared/dialog.js';
+
+// the browser's grey "Please fill out this field" bubbles become messages in the house style
+themeFormChecks();
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -363,10 +367,10 @@ $('#dActions').addEventListener('click', async (e) => {
   const status = btn.dataset.act;
   let note = '';
   if (status === 'rejected') {
-    note = prompt('Reason shown to the customer (e.g. "Amount does not match", "Receipt unreadable"):', 'We could not match this transfer to our account.');
+    note = await promptBox({ kicker: `Reject receipt · ${openRef}`, title: 'Why are you rejecting it?', message: 'The customer sees this reason and can upload a new receipt.', value: 'We could not match this transfer to our account.', confirm: 'Reject receipt', required: true });
     if (note === null) return;
   } else if (status === 'cancelled') {
-    if (!confirm('Cancel this booking and release its seats?')) return;
+    if (!(await confirmBox({ kicker: `Booking ${openRef}`, title: 'Cancel this booking?', message: 'Its seats go back on sale straight away, and the customer is told by email.', confirm: 'Cancel booking', cancel: 'Keep it', danger: true }))) return;
     note = 'Cancelled by admin';
   }
   btn.disabled = true;
@@ -596,7 +600,7 @@ $('#showTable').addEventListener('click', async (e) => {
       toast(s.active ? 'Hidden from the booking site' : 'Now on sale');
       loadShows();
     } else if (e.target.closest('[data-del]')) {
-      if (!confirm('Delete this performance?')) return;
+      if (!(await confirmBox({ title: 'Delete this performance?', message: 'It disappears from the site. This can’t be undone.', confirm: 'Delete', danger: true }))) return;
       await api(`/shows/${id}`, { method: 'DELETE' });
       toast('Performance deleted');
       loadShows();
@@ -654,8 +658,8 @@ $('#settingsForm').addEventListener('submit', async (e) => {
   }
 });
 
-$('#logoutAll').addEventListener('click', () => {
-  if (confirm('Sign out every admin browser, including this one?')) signOut(true);
+$('#logoutAll').addEventListener('click', async () => {
+  if (await confirmBox({ title: 'Sign out everywhere?', message: 'Every browser signed in to the box office is signed out, including this one.', confirm: 'Sign out everywhere', danger: true })) signOut(true);
 });
 
 // ---------------------------------------------------------------- customers
@@ -702,7 +706,7 @@ $('#staffTable').addEventListener('click', async (e) => {
   const row = e.target.closest('[data-remove-staff]') && e.target.closest('[data-staff]');
   if (!row) return;
   const email = $('b', row).textContent;
-  if (!confirm(`Remove ${email}? They will be signed out straight away.`)) return;
+  if (!(await confirmBox({ title: `Remove ${email}?`, message: 'They are signed out of the box office straight away.', confirm: 'Remove', danger: true }))) return;
   try {
     await api(`/staff/${row.dataset.staff}`, { method: 'DELETE' });
     toast(`${email} removed`);
@@ -733,7 +737,7 @@ $('#copyScanLink').addEventListener('click', async () => {
     await navigator.clipboard.writeText(scanUrl);
     toast('Scanner link copied. Send it to your door staff');
   } catch {
-    prompt('Copy this link:', scanUrl);
+    await promptBox({ kicker: 'Door scanner', title: 'Copy this link', message: 'Send it to your door staff. They sign in with the username and password you give them.', value: scanUrl, confirm: 'Done', cancel: 'Close' });
   }
 });
 
@@ -756,11 +760,11 @@ $('#scannerTable').addEventListener('click', async (e) => {
   const name = $('b', row).textContent;
   try {
     if (e.target.closest('[data-remove-scanner]')) {
-      if (!confirm(`Remove ${name}? They will be signed out of the scanner straight away.`)) return;
+      if (!(await confirmBox({ title: `Remove ${name}?`, message: 'They are signed out of the door scanner straight away.', confirm: 'Remove', danger: true }))) return;
       await api(`/scanners/${row.dataset.scanner}`, { method: 'DELETE' });
       toast(`${name} removed`);
     } else if (e.target.closest('[data-reset-scanner]')) {
-      const password = prompt(`New password for ${name} (8+ characters, letters and a number):`);
+      const password = await promptBox({ kicker: `Door staff · ${name}`, title: 'Set a new password', message: 'At least 8 characters, with letters and a number. They will need to sign in again.', type: 'password', confirm: 'Set password', required: true, check: (v) => (v.length < 8 || !/[a-z]/i.test(v) || !/\d/.test(v) ? 'Use 8+ characters, with letters and a number.' : '') });
       if (!password) return;
       await api(`/scanners/${row.dataset.scanner}/password`, { method: 'POST', body: { password } });
       toast(`Password changed. ${name} must sign in again`);
