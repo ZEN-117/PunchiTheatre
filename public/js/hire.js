@@ -261,10 +261,14 @@ $('#btnHire').addEventListener('click', async () => {
 export async function renderHireStatus(ref) {
   const box = $('#hireStatus');
   const known = store.get('pt.hires', []).find((x) => x.ref === ref);
+  // a link from one of our emails carries the hire's private key (#/hire/status/PH-…?key=…)
+  const linkKey = new URLSearchParams(location.hash.split('?')[1] || '').get('key');
+  const key = linkKey || known?.accessKey;
   box.innerHTML = '<div class="hs"><div class="bk-skel"></div><div class="bk-skel"></div></div>';
   try {
-    const h = await api(`/api/hire/${encodeURIComponent(ref)}`, { headers: known ? { 'X-Access-Key': known.accessKey } : {} });
-    drawStatus({ ...h, accessKey: known?.accessKey });
+    const h = await api(`/api/hire/${encodeURIComponent(ref)}`, { headers: key ? { 'X-Access-Key': key } : {} });
+    if (linkKey && !known) remember({ ...h, accessKey: linkKey });
+    drawStatus({ ...h, accessKey: key });
   } catch (ex) {
     box.innerHTML = `<div class="hs"><div class="hs-top"><h1>We couldn’t open that booking</h1><p class="prose">${esc(ex.message)}. Find it in <a href="#/track">My bookings</a> with its reference and your mobile number.</p></div></div>`;
   }

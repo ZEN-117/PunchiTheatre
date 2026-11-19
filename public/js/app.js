@@ -333,10 +333,12 @@ const ENTER = {
     renderHireList();
     closeBooking();
     $('#trackError').textContent = '';
+    const linkKey = new URLSearchParams(location.hash.split('?')[1] || '').get('key');
     if (ref) {
       const known = store.get('pt.bookings', []).find((b) => b.ref === ref);
       $('#trackForm').ref.value = ref;
-      if (known) openBooking(known.ref, known.accessKey);
+      if (linkKey) openBooking(ref, linkKey, { remember: true });
+      else if (known) openBooking(known.ref, known.accessKey);
       else if (state.user) openBooking(ref);
     }
   },
@@ -820,9 +822,10 @@ $('#refreshBookings').addEventListener('click', async (e) => {
   await Promise.all([renderAccountBookings(), renderHireList()]);
   setTimeout(() => btn.classList.remove('spin'), 400);
 });
-async function openBooking(ref, key) {
+async function openBooking(ref, key, { remember = false } = {}) {
   try {
     const b = await api(`/api/bookings/${ref}`, { headers: key ? { 'X-Access-Key': key } : {} });
+    if (remember) rememberBooking({ ...b, accessKey: key });
     renderBooking({ ...b, accessKey: key || b.accessKey });
   } catch (ex) {
     $('#trackError').textContent = ex.message;

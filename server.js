@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { db, save, flush, UPLOAD_DIR, MEDIA_DIR } from './lib/db.js';
 import { payhereEnabled, payhereMode, checkoutUrl, checkoutFields, verifyNotify } from './lib/payhere.js';
+import { mail } from './lib/mail.js';
+import { compose } from './lib/emails.js';
 import { estimate, normaliseRequest, slotsOf, SLOTS } from './public/shared/hire.js';
 import {
   securityHeaders, inlineScriptHashes, sameOrigin, rateLimit, hit, cookies, setCookie, clearCookie,
@@ -30,8 +32,8 @@ const PORT = Number(process.env.PORT || 3000);
 
 // Admin pass 1 ("site access"): a shared username + password from .env.
 // If either is missing, a random one is generated once, kept in data/, and printed at startup.
-let ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
-let ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+let ADMIN_USERNAME = (process.env.ADMIN_USERNAME || '').trim();
+let ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
 if (!ADMIN_USERNAME) {
   db().generatedAdminUsername ??= 'boxoffice-' + crypto.randomBytes(3).toString('hex');
   ADMIN_USERNAME = db().generatedAdminUsername;
@@ -53,6 +55,9 @@ const STATUSES = ['awaiting_payment', 'pending_review', 'confirmed', 'rejected',
 const MAX_OPEN_HOLDS = 2; // unpaid holds per customer at once (stops seat hoarding)
 
 const app = express();
+// the site's own address, for links in emails (SITE_URL when set; otherwise the address the last request came to)
+let lastBase = '';
+const siteBase = () => (process.env.SITE_URL || lastBase || 'https://punchitheatre.lk').replace(/\/+$/, '');
 app.disable('x-powered-by');
 // Behind a reverse proxy (nginx, Cloudflare…) set TRUST_PROXY=1 so client IPs and HTTPS are seen correctly
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
@@ -80,6 +85,7 @@ app.use((req, res, next) => {
 
 // Inline scripts (import map, theme-before-paint) are allowed by hash, for both pages
 const pageHtml = ['public/index.html', 'public/admin/index.html'].map((p) => { try { return fs.readFileSync(path.join(ROOT, p), 'utf8'); } catch { return ''; } }).join('\n');
+app.use((req, _res, next) => { if (!process.env.SITE_URL && req.get('host')) lastBase = `${req.protocol}://${req.get('host')}`; next(); });
 app.use(securityHeaders({ scriptHashes: [...new Set(inlineScriptHashes(pageHtml))], hsts: process.env.COOKIE_SECURE === '1' }));
 app.use('/api', sameOrigin, express.json({ limit: '100kb' }));
 app.use('/api', (_req, res, next) => (res.set('Cache-Control', 'no-store'), next()));
@@ -199,6 +205,86 @@ function reinstateProblem(b) {
 function setStatus(b, status, by, note) {
   b.status = status;
   b.history.push({ at: new Date().toISOString(), status, by, ...(note ? { note } : {}) });
+  try { emailBooking(b, status, by, note); } catch (err) { console.error('[mail] booking email failed', err); }
+}
+
+// ---------- emails (see lib/mail.js: off until RESEND_API_KEY is set) ----------
+const lkr = (n) => `LKR ${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
+const whenText = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Colombo' }) : '');
+const dayText = (d) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Colombo' });
+const contactOf = () => db().settings.contact || {};
+const boxOfficeAddress = () => (process.env.MAIL_BOX_OFFICE || contactOf().email || '').trim();
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'there';
+function seatsText(b, info) {
+  if (!b.seats?.length) return `${b.quantity} ${b.quantity === 1 ? 'place' : 'places'}`;
+  const layout = getLayout(info?.layout);
+  return b.seats.map((id) => layout.seatById.get(id)?.label || id).join(', ');
+}
+function emailBooking(b, status, by, note) {
+  const show = findShow(b.showId);
+  const info = show ? showInfo(show) : null;
+  const contact = contactOf();
+  const link = `${siteBase()}/#/track/${b.ref}?key=${b.accessKey}`;
+  const facts = [['Booking', b.ref], ['Show', info?.full], ['When', whenText(info?.startsAt)], [b.seats?.length ? 'Seats' : 'Places', seatsText(b, info)], ['Amount', lkr(b.total)]];
+  const base = { to: b.email, contact, replyTo: contact.email, facts };
+  const hi = `Hello ${firstName(b.name)},`;
+  if (status === 'confirmed') {
+    mail(compose({ ...base, subject: `Your tickets: ${info?.full || 'Punchi Theatre'} (${b.ref})`, preheader: `${seatsText(b, info)} · ${whenText(info?.startsAt)}`,
+      heading: 'You’re in', intro: [hi, 'Your booking is confirmed. Your e-tickets are ready: show the QR codes at the door, on your phone or printed.'],
+      button: { label: 'Open your tickets', url: link }, after: ['Doors open 30 minutes before the show. Latecomers are seated at a suitable break.'] }));
+  } else if (status === 'pending_review') {
+    const paidOnline = by === 'payhere';
+    mail(compose({ ...base, subject: `${paidOnline ? 'Payment' : 'Receipt'} received: ${b.ref}`, preheader: 'We’re checking it now.',
+      heading: paidOnline ? 'We’re checking your payment' : 'We’ve got your receipt', intro: [hi, `Thank you. Our box office checks it and confirms your ${b.seats?.length ? 'seats' : 'places'}, usually within a few hours. Your tickets arrive in another email as soon as they are confirmed.`],
+      button: { label: 'See your booking', url: link } }));
+    mail(compose({ to: boxOfficeAddress(), contact, subject: `To check: ${paidOnline ? 'online payment' : 'transfer receipt'} for ${b.ref}`, preheader: `${b.name} · ${lkr(b.total)}`,
+      heading: paidOnline ? 'An online payment needs a check' : 'A transfer receipt to check', intro: [paidOnline && note ? note : `${b.name} uploaded a bank-transfer receipt. Check it and confirm or reject the booking.`],
+      facts: [...facts, ['Customer', `${b.name} · ${b.phone}`]], button: { label: 'Open the box office', url: `${siteBase()}/admin` } }));
+  } else if (status === 'rejected') {
+    mail(compose({ ...base, subject: `We couldn’t confirm your booking: ${b.ref}`, heading: 'We couldn’t confirm your payment',
+      intro: [hi, b.reviewNote || note || 'We could not match your receipt to a payment.', 'Please call or WhatsApp the box office and we will sort it out with you.'] }));
+  } else if (status === 'cancelled') {
+    mail(compose({ ...base, subject: `Booking cancelled: ${b.ref}`, heading: 'Your booking is cancelled',
+      intro: [hi, by === 'customer' ? 'As you asked, we have released these seats.' : 'The box office has cancelled this booking. If you didn’t expect this, please get in touch.'] }));
+  }
+}
+
+const sessionName = (slot) => db().settings.hire?.sessions?.[slot]?.name || slot;
+const hireDates = (h) => h.dates.map((d) => `${dayText(d.date)} (${sessionName(d.session)})`).join(', ');
+const hireLink = (h) => `${siteBase()}/#/hire/status/${h.ref}?key=${h.accessKey}`;
+const packageName = (h) => db().settings.hire?.packages?.find((p) => p.id === h.packageId)?.name || h.packageId;
+function emailHire(h, kind, note) {
+  const contact = contactOf();
+  const facts = [['Reference', h.ref], ['Event', h.event.title], ['Dates', hireDates(h)], ['Package', packageName(h)]];
+  const base = { to: h.contact.email, contact, replyTo: contact.email };
+  const hi = `Hello ${firstName(h.contact.name)},`;
+  const button = { label: 'See your booking', url: hireLink(h) };
+  if (kind === 'enquiry') {
+    mail(compose({ ...base, subject: `We’ve got your enquiry: ${h.ref}`, heading: 'Thank you for your enquiry', facts: [...facts, ['Estimate', lkr(h.estimate.total)]],
+      intro: [hi, 'We check the dates and your technical needs, then send you a quote, usually within two working days. Nothing is booked or charged yet.'], button }));
+    mail(compose({ to: boxOfficeAddress(), contact, subject: `New hire enquiry: ${h.event.title} (${h.ref})`, heading: 'A new venue-hire enquiry',
+      facts: [...facts, ['Estimate', lkr(h.estimate.total)], ['Contact', [h.contact.name, h.contact.org, h.contact.phone, h.contact.email].filter(Boolean).join(' · ')]],
+      intro: [h.event.description || 'No description given.'], button: { label: 'Open the box office', url: `${siteBase()}/admin` } }));
+  } else if (kind === 'receipt') {
+    mail(compose({ to: boxOfficeAddress(), contact, subject: `To check: hire payment for ${h.ref}`, heading: 'A hire payment to check',
+      facts: [...facts, ['Contact', `${h.contact.name} · ${h.contact.phone}`]], intro: [`${h.contact.name} uploaded a bank-transfer receipt.`], button: { label: 'Open the box office', url: `${siteBase()}/admin` } }));
+  } else if (kind === 'quoted') {
+    mail(compose({ ...base, subject: `Your quote for ${h.event.title} (${h.ref})`, heading: 'Your quote is ready',
+      facts: [...facts, ['Total', lkr(h.quote?.total)], ['Deposit to confirm', lkr(h.quote?.deposit)], ['Dates held until', h.pencilUntil ? whenText(h.pencilUntil) : '']],
+      intro: [hi, 'We have pencilled in your dates. Pay the deposit before the date below to confirm them; after that they are released.'], button: { label: 'See the quote and pay', url: hireLink(h) },
+      after: h.quote?.notes ? [h.quote.notes] : [] }));
+  } else if (kind === 'confirmed') {
+    mail(compose({ ...base, subject: `Your dates are confirmed: ${h.ref}`, heading: 'Your dates are confirmed',
+      facts: [...facts, ['Balance', lkr(Math.max(0, hireTotal(h) - hirePaid(h)))], ['Balance due by', h.balanceDueBy ? dayText(h.balanceDueBy) : '']],
+      intro: [hi, 'We’ve received your deposit, and the stage is yours on these dates.'], button }));
+  } else if (kind === 'paid') {
+    mail(compose({ ...base, subject: `Paid in full: ${h.ref}`, heading: 'Paid in full', facts,
+      intro: [hi, 'Thank you: everything is paid. We look forward to having you on our stage.'], button }));
+  } else if (kind === 'declined' || kind === 'cancelled' || kind === 'expired') {
+    const why = kind === 'declined' ? 'We are sorry, but we can’t host this request.' : kind === 'expired' ? 'The deposit didn’t reach us in time, so the dates have been released.' : 'This booking has been cancelled.';
+    mail(compose({ ...base, subject: `Venue hire ${kind}: ${h.ref}`, heading: kind === 'declined' ? 'We can’t host this one' : kind === 'expired' ? 'Your dates were released' : 'Your hire is cancelled',
+      facts, intro: [hi, why, ...(note && kind === 'declined' ? [note] : []), 'If you’d like to talk about other dates, just reply to this email.'] }));
+  }
 }
 
 function publicBooking(b) {
@@ -710,6 +796,7 @@ function hireDue(h) {
 function setHireStatus(h, status, by, note) {
   h.status = status;
   h.history.push({ at: new Date().toISOString(), status, by, ...(note ? { note } : {}) });
+  try { emailHire(h, status, note); } catch (err) { console.error('[mail] hire email failed', err); }
 }
 function publicHire(h) {
   return {
@@ -802,6 +889,7 @@ app.post('/api/hire', rateLimit('hire', { max: 6, windowMs: 30 * 60e3, message: 
   r.hire.ip = req.ip;
   db().hires.push(r.hire);
   save();
+  emailHire(r.hire, 'enquiry');
   res.status(201).json({ ...publicHire(r.hire), accessKey: r.hire.accessKey });
 });
 
@@ -856,6 +944,7 @@ app.post('/api/hire/:ref/receipt', rateLimit('upload', { max: 10, windowMs: 10 *
     });
     h.history.push({ at: new Date().toISOString(), status: h.status, by: 'customer', note: `${due.part === 'deposit' ? 'Deposit' : 'Balance'} receipt uploaded` });
     save();
+    emailHire(h, 'receipt');
     res.json(publicHire(h));
   });
 });
@@ -989,7 +1078,7 @@ app.get('/api/admin/state', (req, res) => {
 // Pass 1
 app.post('/api/admin/gate', rateLimit('admin-gate', { max: 10, windowMs: 10 * 60e3, message: 'Too many attempts. Try again in 10 minutes.' }), (req, res) => {
   const okUser = safeEqual(String(req.body?.username || '').trim(), ADMIN_USERNAME);
-  const okPass = safeEqual(String(req.body?.password || ''), ADMIN_PASSWORD);
+  const okPass = safeEqual(String(req.body?.password || '').trim(), ADMIN_PASSWORD);
   if (!okUser || !okPass) return fail(res, 401, 'Username or password is incorrect.');
   setGate(req, res, GATE_MINUTES * 60e3);
   res.json({ step: db().staff.length ? 'login' : 'setup' });

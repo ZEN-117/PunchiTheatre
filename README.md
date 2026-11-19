@@ -33,11 +33,16 @@ kept in **Netlify Blobs**, so they survive between requests.
    - `ADMIN_USERNAME` and `ADMIN_PASSWORD` (step 1 of the admin sign-in)
    - optional: `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` (sandbox by default; `PAYHERE_SANDBOX=0` for live)
    - optional: `GOOGLE_CLIENT_ID` for "Continue with Google" (add the Netlify address to its authorised origins)
+   - optional: `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_BOX_OFFICE` for emails (see **Emails** below)
+   - give each variable the **Functions** scope (or all scopes), and **deploy again** after adding or changing one:
+     Netlify applies environment variables only to new deploys. If step 1 of the admin sign-in says the username or
+     password is incorrect, this is almost always why (the function logs then show a generated username).
 3. Deploy. Open `https://<your-site>.netlify.app/admin` and create the first admin account.
 
-Good to know for the demo: rate limits are counted per function instance, and if two people change data at exactly
-the same moment on different instances the later save wins. For the real theatre, run the Node server on a VPS or
-Render (below), where everything lives on one disk.
+Simultaneous changes are safe: every save to Netlify Blobs is conditional on the copy it started from, and a request
+that clashes with another is run again on the newer data (two people after one seat: one gets it, the other is told
+it was just taken). `node scripts/test-concurrency.mjs` proves it with several instances firing at once. Rate limits
+are still counted per function instance.
 
 ## Deploy for real (VPS or Render)
 
@@ -53,6 +58,22 @@ Render with a persistent disk. Back up the `data/` folder (`npm run backup` make
   PayHere's signed server-to-server notification marks anything paid. It needs a public address, so it can't
   complete on `localhost`.
 
+## Emails
+
+The site emails customers when a booking is confirmed (with a link that opens their e-tickets), when a receipt is
+received, rejected or cancelled, and at every venue-hire step (enquiry, quote, dates confirmed, paid, declined). The
+box office gets an email for every receipt to check and every new hire enquiry.
+
+Emails go through [Resend](https://resend.com) (free for low volumes): create an account, verify the theatre's domain,
+make an API key, then set:
+
+- `RESEND_API_KEY`: the key (until it is set, nothing is sent and each message is only logged)
+- `MAIL_FROM`: the sender, e.g. `Punchi Theatre <tickets@punchitheatre.lk>` (an address on the verified domain)
+- `MAIL_BOX_OFFICE`: where box-office alerts go (defaults to the contact email in Admin → Settings)
+- `SITE_URL`: the public address, used in the links (on Netlify the site's own address is used by default)
+
+`node scripts/preview-emails.mjs` runs every booking and hire flow and saves each email as HTML in `mail-preview/`.
+
 ## What's where
 
 | | |
@@ -64,7 +85,7 @@ Render with a persistent disk. Back up the `data/` folder (`npm run backup` make
 | `public/shared/layout.js` | The 202-seat plan (rows A–H stalls, I–L balcony) used by the 3D hall, admin and server |
 | `public/shared/hire.js` | Hire pricing, shared by the hire page and the server |
 | `public/admin/` | Box office: bookings, venue hire, calendar, seat map, events, payments, customers, settings |
-| `server.js`, `lib/` | Express API, JSON store, security, PayHere, SEO |
+| `server.js`, `lib/` | Express API, JSON store, security, PayHere, emails (`lib/mail.js`, `lib/emails.js`), SEO |
 | `netlify.toml`, `netlify/`, `scripts/build-netlify.js` | Netlify deployment |
 
 ## Before going live
